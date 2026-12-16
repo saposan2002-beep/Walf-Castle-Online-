@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#1A2233"/>
+      <stop offset="100%" stop-color="#080A0F"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <rect x="20" y="20" width="472" height="472" rx="80" fill="none" stroke="url(#gold)" stroke-width="6" stroke-opacity="0.45"/>
+  <!-- Full Moon -->
+  <circle cx="256" cy="212" r="118" fill="#FDE68A" fill-opacity="0.14" stroke="url(#gold)" stroke-width="4"/>
+  <!-- Castle Battlements & Wolf Crest -->
+  <path d="M136 376V238l36-24v28h32v-36h40v36h24v-36h40v36h32v-28l36 24v138c0 16-14 30-32 30H168c-18 0-32-14-32-30z" fill="#0F141F" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Wolf Silhouette Head -->
+  <path d="M256 154l-42 64-32-44-10 74 44 48 40 24 40-24 44-48-10-74-32 44z" fill="url(#gold)"/>
+  <circle cx="234" cy="242" r="7" fill="#080A0F"/>
+  <circle cx="278" cy="242" r="7" fill="#080A0F"/>
+  <!-- Castle Gate -->
+  <path d="M226 406v-52a30 30 0 0 1 60 0v52z" fill="#080A0F" stroke="url(#gold)" stroke-width="5"/>
+</svg>

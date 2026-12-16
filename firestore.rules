@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isNonNegInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+               'uid', 'displayName', 'avatarId', 'soundEnabled', 'voiceAutoMute',
+               'gamesPlayed', 'wins', 'losses', 'wolfWins', 'villagerWins', 'soloWins',
+               'createdAt', 'updatedAt'
+             ])
+          && data.keys().hasOnly([
+               'uid', 'displayName', 'avatarId', 'soundEnabled', 'voiceAutoMute',
+               'gamesPlayed', 'wins', 'losses', 'wolfWins', 'villagerWins', 'soloWins',
+               'createdAt', 'updatedAt'
+             ])
+          && data.uid is string
+          && data.uid == userId
+          && isValidId(data.uid)
+          && data.displayName is string
+          && data.displayName.size() >= 1
+          && data.displayName.size() <= 40
+          && data.avatarId is string
+          && data.avatarId.size() >= 1
+          && data.avatarId.size() <= 32
+          && data.avatarId.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.soundEnabled is bool
+          && data.voiceAutoMute is bool
+          && isNonNegInt(data.gamesPlayed, 100000)
+          && isNonNegInt(data.wins, 100000)
+          && isNonNegInt(data.losses, 100000)
+          && isNonNegInt(data.wolfWins, 100000)
+          && isNonNegInt(data.villagerWins, 100000)
+          && isNonNegInt(data.soloWins, 100000)
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MatchRecord
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+               'ownerId', 'roomName', 'mode', 'winnerFaction', 'winReason',
+               'playerCount', 'myRole', 'myFaction', 'won', 'roundsCount', 'createdAt'
+             ])
+          && data.keys().hasOnly([
+               'ownerId', 'roomName', 'mode', 'winnerFaction', 'winReason',
+               'playerCount', 'myRole', 'myFaction', 'won', 'roundsCount', 'createdAt'
+             ])
+          && data.ownerId is string
+          && data.ownerId == request.auth.uid
+          && isValidId(data.ownerId)
+          && data.roomName is string
+          && data.roomName.size() >= 1
+          && data.roomName.size() <= 64
+          && data.mode in ['online', 'offline']
+          && data.winnerFaction in ['villagers', 'wolves', 'independent', 'draw']
+          && data.winReason is string
+          && data.winReason.size() >= 1
+          && data.winReason.size() <= 200
+          && data.playerCount is int
+          && data.playerCount >= 3
+          && data.playerCount <= 30
+          && data.myRole is string
+          && data.myRole.size() >= 1
+          && data.myRole.size() <= 40
+          && data.myFaction in ['villagers', 'wolves', 'independent']
+          && data.won is bool
+          && data.roundsCount is int
+          && data.roundsCount >= 1
+          && data.roundsCount <= 100
+          && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: LeaderboardEntry (Public Non-PII Summary)
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+               'uid', 'displayName', 'avatarId',
+               'gamesPlayed', 'wins', 'wolfWins', 'villagerWins', 'soloWins',
+               'updatedAt'
+             ])
+          && data.keys().hasOnly([
+               'uid', 'displayName', 'avatarId',
+               'gamesPlayed', 'wins', 'wolfWins', 'villagerWins', 'soloWins',
+               'updatedAt'
+             ])
+          && data.uid is string
+          && data.uid == userId
+          && isValidId(data.uid)
+          && data.displayName is string
+          && data.displayName.size() >= 1
+          && data.displayName.size() <= 40
+          && data.avatarId is string
+          && data.avatarId.size() >= 1
+          && data.avatarId.size() <= 32
+          && data.avatarId.matches('^[a-zA-Z0-9_\\-]+$')
+          && isNonNegInt(data.gamesPlayed, 100000)
+          && isNonNegInt(data.wins, 100000)
+          && isNonNegInt(data.wolfWins, 100000)
+          && isNonNegInt(data.villagerWins, 100000)
+          && isNonNegInt(data.soloWins, 100000)
+          && data.wins <= data.gamesPlayed
+          && data.updatedAt is timestamp;
+    }
+
+    // Users Collection (Strict PII & Owner Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+                    && isVerifiedUser()
+                    && isOwner(userId)
+                    && isValidUserProfile(incoming(), userId)
+                    && incoming().createdAt == request.time
+                    && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+                    && isVerifiedUser()
+                    && isOwner(userId)
+                    && isValidUserProfile(incoming(), userId)
+                    && incoming().uid == existing().uid
+                    && incoming().createdAt == existing().createdAt
+                    && incoming().updatedAt == request.time
+                    && (
+                      incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarId', 'soundEnabled', 'voiceAutoMute', 'updatedAt'])
+                      ||
+                      incoming().diff(existing()).affectedKeys().hasOnly(['gamesPlayed', 'wins', 'losses', 'wolfWins', 'villagerWins', 'soloWins', 'updatedAt'])
+                    );
+      allow delete: if false;
+    }
+
+    // Matches Collection (Owner-Scoped History)
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(matchId)
+                    && isVerifiedUser()
+                    && isValidMatchRecord(incoming())
+                    && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(matchId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // Leaderboard Collection (Public Non-PII Standings, Owner-Scoped Writes)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if isValidId(userId)
+                    && isVerifiedUser()
+                    && isOwner(userId)
+                    && isValidLeaderboardEntry(incoming(), userId)
+                    && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+                    && isVerifiedUser()
+                    && isOwner(userId)
+                    && isValidLeaderboardEntry(incoming(), userId)
+                    && incoming().uid == existing().uid
+                    && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

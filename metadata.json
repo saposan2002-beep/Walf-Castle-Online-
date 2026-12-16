@@ -1,0 +1,6 @@
+{
+  "name": "Wolf Castle",
+  "description": "لعبة استنتاج اجتماعي استراتيجية تجمع بين الغموض والقلعة وصراع الذئاب والقرويين بنمطي اللعب الجماعي دون إنترنت وعبر الإنترنت مع التواصل الصوتي.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

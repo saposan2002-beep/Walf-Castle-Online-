@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, preferences, and aggregate statistics.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "voiceAutoMute": {
+          "type": "boolean"
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "losses": {
+          "type": "integer"
+        },
+        "wolfWins": {
+          "type": "integer"
+        },
+        "villagerWins": {
+          "type": "integer"
+        },
+        "soloWins": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarId",
+        "soundEnabled",
+        "voiceAutoMute",
+        "gamesPlayed",
+        "wins",
+        "losses",
+        "wolfWins",
+        "villagerWins",
+        "soloWins",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed Wolf Castle match record owned by the player who participated.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["online", "offline"]
+        },
+        "winnerFaction": {
+          "type": "string",
+          "enum": ["villagers", "wolves", "independent", "draw"]
+        },
+        "winReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "playerCount": {
+          "type": "integer"
+        },
+        "myRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "myFaction": {
+          "type": "string",
+          "enum": ["villagers", "wolves", "independent"]
+        },
+        "won": {
+          "type": "boolean"
+        },
+        "roundsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "roomName",
+        "mode",
+        "winnerFaction",
+        "winReason",
+        "playerCount",
+        "myRole",
+        "myFaction",
+        "won",
+        "roundsCount",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII player ranking summary for the Wolf Castle leaderboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "wolfWins": {
+          "type": "integer"
+        },
+        "villagerWins": {
+          "type": "integer"
+        },
+        "soloWins": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarId",
+        "gamesPlayed",
+        "wins",
+        "wolfWins",
+        "villagerWins",
+        "soloWins",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile, preferences, and aggregate statistics."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Player-owned history of completed Wolf Castle matches."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard standings synchronized by verified players."
+    }
+  }
+}
