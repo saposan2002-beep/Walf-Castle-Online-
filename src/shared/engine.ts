@@ -3,7 +3,7 @@ import {
   FACTION_LABELS_AR,
   ROLE_DEFINITIONS,
   distributeRoles,
-} from './roles';
+} from './roles.ts';
 import type {
   AuthoritativeGameState,
   DayVotesState,
@@ -19,7 +19,7 @@ import type {
   SanitizedGameView,
   SanitizedPlayerSummary,
   VoteBreakdownEntry,
-} from './types';
+} from './types.ts';
 
 let eventCounter = 1;
 function nextId(prefix: string): string {

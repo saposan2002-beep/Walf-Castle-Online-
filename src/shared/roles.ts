@@ -1,4 +1,4 @@
-import type { Faction, RoleDefinition, RoleId, RoomSettings } from './types';
+import type { Faction, RoleDefinition, RoleId, RoomSettings } from './types.ts';
 
 export const ROLE_DEFINITIONS: Record<RoleId, RoleDefinition> = {
   werewolf: {
