@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">قلعة الذئاب</string>
+    <string name="title_activity_main">قلعة الذئاب</string>
+    <string name="package_name">com.wolfcastle.game</string>
+    <string name="custom_url_scheme">com.wolfcastle.game</string>
+</resources>

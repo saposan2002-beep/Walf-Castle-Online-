@@ -1,0 +1,12 @@
+{
+	"appId": "com.wolfcastle.game",
+	"appName": "Wolf Castle",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"backgroundColor": "#080A0F",
+		"allowMixedContent": false
+	}
+}

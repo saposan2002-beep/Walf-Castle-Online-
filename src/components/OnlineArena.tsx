@@ -25,6 +25,14 @@ import {
   Vote,
 } from 'lucide-react';
 import { useVoiceChat } from '../hooks/useVoiceChat';
+import {
+  getApiBaseUrl,
+  getSavedCustomServerUrl,
+  getShareBaseUrl,
+  getWebSocketUrl,
+  isNativeAndroidApp,
+  setSavedCustomServerUrl,
+} from '../lib/serverUrl';
 import { soundFx } from '../lib/sound';
 import { FACTION_LABELS_AR, ROLE_DEFINITIONS } from '../shared/roles';
 import type {
@@ -102,6 +110,10 @@ export function OnlineArena({
   const [unreadPublic, setUnreadPublic] = useState(0);
   const [unreadWolves, setUnreadWolves] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [serverUrlInput, setServerUrlInput] = useState(() => getSavedCustomServerUrl() || getApiBaseUrl());
+  const [serverReconnectTick, setServerReconnectTick] = useState(0);
+  const isNative = isNativeAndroidApp();
 
   const recordedFinishedRef = useRef<string | null>(null);
   const prevPhaseRef = useRef<string | null>(null);
@@ -152,7 +164,9 @@ export function OnlineArena({
   const fetchRooms = useCallback(async () => {
     setLoadingRooms(true);
     try {
-      const res = await fetch(`/api/rooms?playerId=${encodeURIComponent(effectiveViewerId)}`);
+      const res = await fetch(
+        `${getApiBaseUrl()}/api/rooms?playerId=${encodeURIComponent(effectiveViewerId)}`,
+      );
       if (res.ok) {
         const data = (await res.json()) as { rooms: RoomDirectoryEntry[] };
         setOpenRooms(data.rooms || []);
@@ -229,15 +243,16 @@ export function OnlineArena({
   const handleJoinRoomRef = useRef(handleJoinRoom);
   handleJoinRoomRef.current = handleJoinRoom;
 
-  // WebSocket lifecycle with automatic reconnect
+  // WebSocket lifecycle with automatic reconnect + mobile keepalive
   useEffect(() => {
     let unmounted = false;
     let reconnectTimer: number | null = null;
+    let keepaliveTimer: number | null = null;
 
     const connectSocket = () => {
       if (unmounted) return;
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const socketUrl = `${protocol}//${window.location.host}/ws`;
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) return;
+      const socketUrl = getWebSocketUrl();
       const socket = new WebSocket(socketUrl);
       wsRef.current = socket;
 
@@ -335,12 +350,47 @@ export function OnlineArena({
     void fetchRoomsRef.current();
     connectSocket();
 
+    keepaliveTimer = window.setInterval(() => {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'ping' }));
+      }
+    }, 25_000);
+
+    const handleVisibilityOrOnline = () => {
+      if (unmounted || document.visibilityState !== 'visible') return;
+      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+        if (reconnectTimer !== null) {
+          window.clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        connectSocket();
+      }
+      void fetchRoomsRef.current();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    window.addEventListener('online', handleVisibilityOrOnline);
+
     return () => {
       unmounted = true;
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+      window.removeEventListener('online', handleVisibilityOrOnline);
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      if (keepaliveTimer !== null) window.clearInterval(keepaliveTimer);
       wsRef.current?.close();
     };
-  }, []);
+  }, [serverReconnectTick]);
+
+  // Auto-refresh public rooms list while browsing lobby
+  useEffect(() => {
+    if (gameView) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchRoomsRef.current();
+      }
+    }, 8_000);
+    return () => window.clearInterval(timer);
+  }, [gameView]);
 
   // Countdown ticker synced with server phaseEndsAt
   useEffect(() => {
@@ -467,15 +517,63 @@ export function OnlineArena({
               أنشئ غرفة خاصة أو عامة وشارك الرابط مع أصدقائك، مع مزامنة لحظية وتواصل صوتي تلقائي الاستماع.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onExitHome}
-            className="px-4 py-2 text-xs font-semibold fantasy-inset rounded-lg text-slate-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
-          >
-            العودة
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {isNative && (
+              <button
+                type="button"
+                onClick={() => setShowServerConfig((v) => !v)}
+                className="px-3 py-2 text-xs font-semibold fantasy-inset rounded-lg text-amber-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
+              >
+                عنوان الخادم
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onExitHome}
+              className="px-4 py-2 text-xs font-semibold fantasy-inset rounded-lg text-slate-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
+            >
+              العودة
+            </button>
+          </div>
         </div>
         <div className="fantasy-divider" />
+
+        {isNative && (showServerConfig || !connected) && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const saved = setSavedCustomServerUrl(serverUrlInput);
+              setServerUrlInput(saved || getApiBaseUrl());
+              wsRef.current?.close();
+              setServerReconnectTick((n) => n + 1);
+              setShowServerConfig(false);
+            }}
+            className="p-4 rounded-xl fantasy-panel space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-amber-300">خادم الغرف المتصل حالياً</span>
+              <span className={connected ? 'text-emerald-400' : 'text-rose-400'}>
+                {connected ? 'متصل بالخادم' : 'جاري محاولة الاتصال...'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="url"
+                dir="ltr"
+                value={serverUrlInput}
+                onChange={(e) => setServerUrlInput(e.target.value)}
+                placeholder="https://your-server-url.run.app"
+                className="flex-1 min-w-52 fantasy-inset rounded-lg px-3 py-2 text-xs text-[#F1EDE4] focus:outline-none focus:border-amber-500"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 fantasy-cta font-bold rounded-lg text-xs whitespace-nowrap shrink-0"
+              >
+                حفظ وإعادة الاتصال
+              </button>
+            </div>
+          </form>
+        )}
 
         {serverError && (
           <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-500/40 text-sm text-rose-200">
@@ -701,7 +799,7 @@ export function OnlineArena({
   };
 
   const copyInviteLink = () => {
-    const inviteUrl = `${window.location.origin}/?room=${gameView.roomCode}`;
+    const inviteUrl = `${getShareBaseUrl()}/?room=${gameView.roomCode}`;
     navigator.clipboard?.writeText(inviteUrl);
     setCopiedLink(true);
     window.setTimeout(() => setCopiedLink(false), 1800);

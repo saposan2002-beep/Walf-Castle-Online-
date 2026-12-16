@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getApiBaseUrl } from '../lib/serverUrl';
 import type { GamePhase, SanitizedPlayerSummary } from '../shared/types';
 
 interface UseVoiceChatOptions {
@@ -116,7 +117,7 @@ export function useVoiceChat({
   // Fetch ICE / optional TURN config once
   useEffect(() => {
     let active = true;
-    fetch('/api/ice-config')
+    fetch(`${getApiBaseUrl()}/api/ice-config`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { iceServers?: RTCIceServer[] } | null) => {
         if (active && data?.iceServers && data.iceServers.length > 0) {

@@ -30,6 +30,7 @@ interface ClientConnection {
   ws: WebSocket;
   playerId: string | null;
   roomId: string | null;
+  isAlive: boolean;
 }
 
 interface ChatMessage {
@@ -191,6 +192,24 @@ function verifyRoomPassword(password: string, storedHash: string | null | undefi
 
 const app = express();
 app.use(express.json());
+
+// Allow Capacitor Android/iOS WebView origins and cross-origin API requests cleanly
+app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
 
 const rooms = new Map<string, AuthoritativeGameState>();
 const roomCodes = new Map<string, string>(); // roomCode -> roomId
@@ -511,13 +530,26 @@ async function startServer() {
     }
   });
 
+  const connections = new Set<ClientConnection>();
+
   wss.on('connection', (ws) => {
-    const conn: ClientConnection = { ws, playerId: null, roomId: null };
+    const conn: ClientConnection = { ws, playerId: null, roomId: null, isAlive: true };
+    connections.add(conn);
+
+    ws.on('pong', () => {
+      conn.isAlive = true;
+    });
 
     ws.on('message', async (raw) => {
+      conn.isAlive = true;
       try {
         const msg = JSON.parse(raw.toString()) as Record<string, unknown>;
         const type = String(msg.type || '');
+
+        if (type === 'ping') {
+          sendJson(ws, { type: 'pong', ts: Date.now() });
+          return;
+        }
 
         if (type === 'room:create') {
           const identity = await resolveVerifiedPlayerIdentity(conn, msg);
@@ -1050,9 +1082,25 @@ async function startServer() {
     });
 
     ws.on('close', () => {
+      connections.delete(conn);
       detachClientFromRoom(conn, false);
     });
   });
+
+  // WebSocket heartbeat for mobile/Android networks to evict dead TCP sockets cleanly
+  setInterval(() => {
+    for (const conn of connections) {
+      if (!conn.isAlive) {
+        connections.delete(conn);
+        conn.ws.terminate();
+        continue;
+      }
+      conn.isAlive = false;
+      if (conn.ws.readyState === WebSocket.OPEN) {
+        conn.ws.ping();
+      }
+    }
+  }, 25_000);
 
   // Authoritative phase timer ticker
   setInterval(() => {
