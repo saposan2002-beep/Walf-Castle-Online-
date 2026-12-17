@@ -54,7 +54,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease bundleRelease --no-daemon
+          ./gradlew assembleDebug assembleRelease bundleRelease --no-daemon --stacktrace
 
       - name: Print APK Certificate Fingerprints (SHA-1 / SHA-256)
         run: keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk || true
