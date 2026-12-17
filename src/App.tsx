@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Globe, Home, Radio, ScrollText, Shield, Smartphone, UserRound, VenetianMask } from 'lucide-react';
-import { AuthScreen } from './components/AuthScreen';
+import { Home, Radio, ScrollText, Shield, UserRound, VenetianMask } from 'lucide-react';
+import { ApkAuthBridge, AuthScreen } from './components/AuthScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineArena } from './components/OfflineArena';
 import { OnlineArena } from './components/OnlineArena';
@@ -13,6 +13,7 @@ import {
   getOrCreateUserProfile,
   recordCompletedMatch,
   subscribeAuth,
+  subscribeNativeAuthDeepLink,
   type UserProfileDoc,
 } from './lib/firebase';
 import { soundFx } from './lib/sound';
@@ -48,6 +49,11 @@ export default function App() {
   }, []);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfileDoc | null>(null);
+  const [apkAuthMode, setApkAuthMode] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('apk_auth');
+  });
+  const [nativeAuthError, setNativeAuthError] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authScreenOpen, setAuthScreenOpen] = useState<boolean>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -74,11 +80,12 @@ export default function App() {
   guestSoundRef.current = guestSound;
 
   useEffect(() => {
-    const unsub = subscribeAuth(async (firebaseUser) => {
+    const unsubAuth = subscribeAuth(async (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
       if (firebaseUser) {
         setAuthScreenOpen(false);
+        setNativeAuthError(null);
         try {
           const prof = await getOrCreateUserProfile(firebaseUser);
           setProfile(prof);
@@ -91,7 +98,22 @@ export default function App() {
         soundFx.enabled = guestSoundRef.current;
       }
     });
-    return unsub;
+
+    const unsubDeepLink = subscribeNativeAuthDeepLink({
+      onSuccess: () => {
+        setNativeAuthError(null);
+        setAuthScreenOpen(false);
+      },
+      onError: (message) => {
+        setNativeAuthError(message);
+        setAuthScreenOpen(true);
+      },
+    });
+
+    return () => {
+      unsubAuth();
+      unsubDeepLink();
+    };
   }, []);
 
   const effectivePlayerId = user?.uid ?? guestId;
@@ -170,21 +192,36 @@ export default function App() {
     [user, profile],
   );
 
+  if (apkAuthMode === 'google') {
+    return (
+      <ErrorBoundary>
+        <ApkAuthBridge
+          onCancel={() => {
+            window.history.replaceState({}, '', window.location.pathname);
+            setApkAuthMode(null);
+          }}
+        />
+      </ErrorBoundary>
+    );
+  }
+
   const hasEnteredGuestBefore = localStorage.getItem(GUEST_ENTERED_KEY) === 'true';
+
+  const WOLF_TEAM_IMAGE = '/src/assets/images/faction_werewolf_1797361350199.jpg';
 
   if (authScreenOpen && !authReady) {
     return (
       <ErrorBoundary>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-[#080A0F] text-[#F3EDE0] gap-4">
-          <div className="w-16 h-16 rounded-2xl overflow-hidden border border-amber-500/40 bg-[#121722]">
+        <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-[#080A0F] text-[#F3EDE0] gap-4 px-4">
+          <div className="w-20 h-20 rounded-2xl overflow-hidden border border-amber-500/45 bg-[#121722] shadow-lg">
             <img
-              src="/src/assets/images/card_back_crest_1797361351980.jpg"
+              src={WOLF_TEAM_IMAGE}
               alt="شعار قلعة الذئاب"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top"
             />
           </div>
-          <p className="text-sm font-display fantasy-gold-text">قلعة الذئاب</p>
+          <p className="text-base font-display fantasy-gold-text">قلعة الذئاب</p>
         </div>
       </ErrorBoundary>
     );
@@ -195,10 +232,13 @@ export default function App() {
       <ErrorBoundary>
         <AuthScreen
           isModalOverlay={hasEnteredGuestBefore}
+          externalError={nativeAuthError}
           onSuccess={() => {
+            setNativeAuthError(null);
             setAuthScreenOpen(false);
           }}
           onContinueAsGuest={() => {
+            setNativeAuthError(null);
             localStorage.setItem(GUEST_ENTERED_KEY, 'true');
             setAuthScreenOpen(false);
           }}
@@ -209,17 +249,28 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[#080A0F] text-[#F3EDE0]">
+      <div className="min-h-[100dvh] flex flex-col bg-[#080A0F] text-[#F3EDE0]">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-[#080A0F]/92 backdrop-blur-md border-b border-amber-500/20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+        <header className="sticky top-0 z-30 pt-safe bg-[#080A0F]/92 backdrop-blur-md border-b border-amber-500/20">
+          <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3 sm:gap-8">
             {/* Brand Title */}
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="text-xl font-display font-bold fantasy-gold-text hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="flex items-center gap-2.5 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 min-h-[40px]"
             >
-              قلعة الذئاب · Wolf Castle
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg overflow-hidden border border-amber-500/45 bg-[#121722] shrink-0">
+                <img
+                  src={WOLF_TEAM_IMAGE}
+                  alt="قلعة الذئاب"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-top"
+                />
+              </span>
+              <span className="text-base sm:text-xl font-display font-bold fantasy-gold-text">
+                قلعة الذئاب
+                <span className="hidden sm:inline"> · Wolf Castle</span>
+              </span>
             </button>
 
             {/* Primary Action */}
@@ -228,7 +279,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => leaveOnlineRoomRef.current?.()}
-                  className="px-4 py-2 bg-rose-700 hover:bg-rose-600 border border-rose-400/40 text-white font-bold rounded-lg text-xs transition-colors whitespace-nowrap shrink-0"
+                  className="px-5 py-1.5 sm:py-2 fantasy-btn-crimson font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
                 >
                   خروج
                 </button>
@@ -236,7 +287,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('online')}
-                  className="px-4 py-2 fantasy-cta font-bold rounded-lg text-xs transition-colors whitespace-nowrap shrink-0"
+                  className="px-5 py-1.5 sm:py-2 fantasy-cta font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
                 >
                   دخول الغرف
                 </button>
@@ -249,8 +300,8 @@ export default function App() {
 
         {/* Active Online Room Return Strip when browsing other tabs */}
         {inOnlineRoom && activeTab !== 'online' && (
-          <div className="bg-[#121722] border-b border-amber-500/30 px-4 sm:px-6 py-2.5">
-            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="bg-[#121722] border-b border-amber-500/30 px-4 sm:px-6 py-2">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 text-xs">
               <div className="flex items-center gap-2 text-amber-200">
                 <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>أنت متصل حالياً في غرفة مباشرة والصوت مستمر دون انقطاع.</span>
@@ -258,7 +309,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('online')}
-                className="px-3.5 py-1.5 fantasy-cta font-bold rounded-lg text-xs whitespace-nowrap shrink-0"
+                className="px-5 py-1.5 fantasy-cta font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
               >
                 العودة إلى الغرفة
               </button>
@@ -267,94 +318,118 @@ export default function App() {
         )}
 
         {/* Main Content */}
-        <main className="flex-1 pb-14 flex flex-col">
+        <main className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] flex flex-col">
           {activeTab === 'home' && (
-            <section className="relative flex-1 flex flex-col justify-between overflow-hidden">
+            <section className="relative flex-1 min-h-[calc(100dvh-6.5rem)] sm:min-h-[calc(100dvh-7rem)] flex flex-col justify-between overflow-hidden">
+              {/* Atmospheric Wolf Team Backdrop */}
               <div className="absolute inset-0 pointer-events-none">
                 <img
-                  src="/src/assets/images/castle_hero_backdrop_1797361350703.jpg"
-                  alt="قلعة Wolf Castle تحت ضوء القمر"
+                  src={WOLF_TEAM_IMAGE}
+                  alt="فريق الذئاب في قلعة الذئاب"
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-center opacity-50"
+                  className="w-full h-full object-cover object-top opacity-35 sm:opacity-30"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#080A0F] via-[#080A0F]/70 to-[#080A0F]/45" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#080A0F] via-[#080A0F]/80 to-[#080A0F]/55" />
               </div>
 
-              {/* Hero Narrative */}
-              <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-8 space-y-6">
-                <div className="max-w-2xl space-y-4">
-                  <div className="text-xs text-amber-400 font-semibold tracking-wide flex items-center gap-2">
-                    <Shield className="w-3.5 h-3.5" />
-                    <span>استنتاج اجتماعي · خداع استراتيجي · 17 شخصية سرية</span>
+              {/* Hero Content: Compact Mobile Fit & 2-Column Desktop Presence */}
+              <div className="relative z-10 flex-1 flex items-center max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-10">
+                <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-4 sm:gap-8 lg:gap-10">
+                  {/* Narrative Column */}
+                  <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-right space-y-3 sm:space-y-5">
+                    {/* Mobile Wolf Emblem Portrait */}
+                    <div className="lg:hidden w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border border-amber-500/45 bg-[#121722] shadow-[0_12px_36px_rgba(0,0,0,0.65)] shrink-0">
+                      <img
+                        src={WOLF_TEAM_IMAGE}
+                        alt="شعار فريق الذئاب"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+
+                    <div className="text-[11px] sm:text-xs text-amber-400 font-semibold tracking-wide flex items-center gap-1.5">
+                      <Shield className="w-3.5 h-3.5 shrink-0" />
+                      <span>17 شخصية سرية · خداع استراتيجي · صوت فوري</span>
+                    </div>
+
+                    <h1 className="text-2xl sm:text-4xl lg:text-6xl font-display font-bold fantasy-gold-text leading-snug lg:leading-tight">
+                      قلعة الذئاب — من ينجو حتى الفجر؟
+                    </h1>
+
+                    <p className="text-xs sm:text-base lg:text-lg text-slate-200/90 leading-relaxed max-w-md lg:max-w-xl">
+                      في ليالي القلعة الغامضة يتخفى الذئاب بين القرويين، بينما تحوك الشخصيات المستقلة خططها السرية. حلل النوايا، احمِ حلفاءك، واحسم المصير بالتصويت.
+                    </p>
+
+                    <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-0.5">
+                      <PWAInstallButton />
+                      {!user && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFx.playTick();
+                            setAuthScreenOpen(true);
+                          }}
+                          className="min-h-[40px] px-5 py-2 rounded-xl fantasy-btn-obsidian text-xs font-bold whitespace-nowrap"
+                        >
+                          تسجيل الدخول بحساب جوجل
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <h1 className="text-4xl sm:text-6xl font-display font-bold fantasy-gold-text leading-tight">
-                    قلعة الذئاب — من ينجو حتى الفجر؟
-                  </h1>
-                  <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
-                    في ليالي القلعة الغامضة يتخفى الذئاب بين القرويين، بينما تحوك الشخصيات المستقلة خططها السرية. حلل النوايا، احمِ حلفاءك، واحسم المصير بالتصويت.
-                  </p>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-4">
-                  <PWAInstallButton />
-                  {!user && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundFx.playTick();
-                        setAuthScreenOpen(true);
-                      }}
-                      className="min-h-[40px] px-3 py-2 text-xs font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-4 transition-colors"
-                    >
-                      تسجيل الدخول بحساب جوجل أو أبل
-                    </button>
-                  )}
+                  {/* Desktop Focal Wolf Team Portrait */}
+                  <div className="hidden lg:flex lg:col-span-5 justify-end">
+                    <div className="w-full max-w-sm aspect-square rounded-3xl overflow-hidden border border-amber-500/40 bg-[#121722] shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+                      <img
+                        src={WOLF_TEAM_IMAGE}
+                        alt="فريق الذئاب"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Two Mode Buttons Positioned Directly Above Bottom Navigation Bar */}
-              <div className="relative z-10 w-full border-t border-amber-500/20 bg-[#080A0F]/85 backdrop-blur-md">
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 grid grid-cols-2 gap-3 sm:gap-4">
+              {/* Two Ornate Mode Graphic Buttons Positioned Directly Above Bottom Navigation Bar */}
+              <div className="relative z-10 w-full bg-gradient-to-t from-[#080A0F] via-[#080A0F]/80 to-transparent">
+                <div className="max-w-md sm:max-w-xl mx-auto px-3 sm:px-6 pt-1 pb-2.5 sm:pb-4 grid grid-cols-2 items-center gap-2 sm:gap-5">
                   <button
                     type="button"
+                    aria-label="اللعب بدون انترنت — OFFLINE"
+                    title="اللعب بدون انترنت"
                     onClick={() => {
                       soundFx.playTick();
                       setActiveTab('offline');
                     }}
-                    className="relative overflow-hidden min-h-[64px] px-3.5 sm:px-5 py-3 rounded-xl fantasy-panel hover:border-amber-400/70 transition-colors flex flex-col sm:flex-row items-center sm:items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-right group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="group relative flex items-center justify-center p-0 bg-transparent border-0 rounded-2xl transition-transform duration-150 hover:scale-[1.03] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
-                      <Smartphone className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs sm:text-base font-display font-bold fantasy-gold-text truncate">
-                        اللعب بدون انترنت
-                      </div>
-                      <div className="hidden sm:block text-xs text-slate-400 truncate mt-0.5">
-                        هاتف واحد · نفس المكان
-                      </div>
-                    </div>
+                    <img
+                      src="/assets/btn-offline.png"
+                      alt="OFFLINE — اللعب بدون انترنت"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-full h-auto max-h-[104px] sm:max-h-[132px] object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.85)] group-hover:brightness-110 transition-[filter] duration-150 select-none"
+                    />
                   </button>
 
                   <button
                     type="button"
+                    aria-label="اللعب عبر الانترنت — ONLINE"
+                    title="اللعب عبر الانترنت"
                     onClick={() => {
                       soundFx.playTick();
                       setActiveTab('online');
                     }}
-                    className="relative overflow-hidden min-h-[64px] px-3.5 sm:px-5 py-3 rounded-xl fantasy-panel border-amber-400/45 bg-amber-500/10 hover:bg-amber-500/15 hover:border-amber-400/80 transition-colors flex flex-col sm:flex-row items-center sm:items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-right group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="group relative flex items-center justify-center p-0 bg-transparent border-0 rounded-2xl transition-transform duration-150 hover:scale-[1.03] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-rose-500/15 border border-amber-500/40 text-amber-300 flex items-center justify-center shrink-0">
-                      <Globe className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs sm:text-base font-display font-bold fantasy-gold-text truncate">
-                        اللعب عبر الانترنت
-                      </div>
-                      <div className="hidden sm:block text-xs text-slate-400 truncate mt-0.5">
-                        غرف مباشرة · تواصل صوتي
-                      </div>
-                    </div>
+                    <img
+                      src="/assets/btn-online.png"
+                      alt="ONLINE — اللعب عبر الانترنت"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-full h-auto max-h-[104px] sm:max-h-[132px] object-contain drop-shadow-[0_10px_24px_rgba(212,175,55,0.28)] group-hover:brightness-110 transition-[filter] duration-150 select-none"
+                    />
                   </button>
                 </div>
               </div>
@@ -412,9 +487,9 @@ export default function App() {
         {/* Bottom Icon-Only Navigation Bar */}
         <nav
           aria-label="التنقل الرئيسي"
-          className="fixed bottom-0 left-0 right-0 z-40 h-14 bg-[#0B0F17]/95 backdrop-blur-md border-t border-amber-500/25"
+          className="fixed bottom-0 left-0 right-0 z-40 pb-safe bg-[#0B0F17]/95 backdrop-blur-md border-t border-amber-500/25"
         >
-          <div className="max-w-lg mx-auto h-full px-4 grid grid-cols-4 items-center gap-2">
+          <div className="max-w-lg mx-auto h-14 px-4 grid grid-cols-4 items-center gap-2">
             {(
               [
                 { id: 'home', label: 'الرئيسية', Icon: Home },
@@ -435,10 +510,8 @@ export default function App() {
                     soundFx.playTick();
                     setActiveTab(id);
                   }}
-                  className={`relative min-h-[44px] h-11 rounded-xl flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                    isActive
-                      ? 'text-amber-300 bg-amber-500/15 border border-amber-400/40'
-                      : 'text-slate-400 hover:text-amber-200 hover:bg-white/5 border border-transparent'
+                  className={`relative min-h-[44px] h-11 rounded-xl flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                    isActive ? 'fantasy-nav-btn-active' : 'fantasy-nav-btn'
                   }`}
                 >
                   {isActive && (

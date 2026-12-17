@@ -245,7 +245,7 @@ export function OfflineArena({
           <button
             type="button"
             onClick={onExitHome}
-            className="px-4 py-2 text-xs font-semibold fantasy-inset rounded-lg text-slate-300 hover:text-amber-200 transition-colors"
+            className="px-5 py-2 text-xs font-bold fantasy-btn-obsidian rounded-xl"
           >
             العودة
           </button>
@@ -269,7 +269,7 @@ export function OfflineArena({
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 fantasy-cta font-bold rounded-lg text-sm transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-5 py-2 fantasy-cta font-bold rounded-xl text-sm whitespace-nowrap"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>إضافة</span>
@@ -304,7 +304,7 @@ export function OfflineArena({
                     type="button"
                     disabled={draftPlayers.length <= 4}
                     onClick={() => removeDraftPlayer(p.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-400 disabled:opacity-30 transition-colors"
+                    className="p-1.5 rounded-lg fantasy-btn-crimson fantasy-btn-compact disabled:opacity-30"
                     aria-label={`حذف ${p.name}`}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -334,7 +334,7 @@ export function OfflineArena({
           <button
             type="button"
             onClick={handleStartOfflineMatch}
-            className="px-7 py-3.5 fantasy-cta font-bold rounded-xl text-base transition-colors"
+            className="px-8 py-3.5 fantasy-cta font-bold rounded-xl text-base"
           >
             توزيع الأدوار السرية وبدء المباراة
           </button>
@@ -426,7 +426,7 @@ export function OfflineArena({
             <button
               type="button"
               onClick={handleResetSession}
-              className="text-xs text-rose-300 hover:text-rose-200 underline"
+              className="px-3.5 py-1.5 rounded-lg fantasy-btn-crimson fantasy-btn-compact text-xs font-semibold"
             >
               إنهاء الجلسة
             </button>
@@ -449,7 +449,7 @@ export function OfflineArena({
                 soundFx.playTick();
                 advanceTurnOrResolve(seerVisionBanner.nextState);
               }}
-              className="w-full py-3 px-5 fantasy-cta font-bold rounded-xl text-sm transition-colors"
+              className="w-full py-3 px-6 fantasy-cta font-bold rounded-xl text-sm"
             >
               إخفاء النتيجة وتمرير الهاتف
             </button>
@@ -481,7 +481,7 @@ export function OfflineArena({
                 soundFx.playTick();
                 setIsCardRevealed(true);
               }}
-              className="px-6 py-3 fantasy-cta font-bold rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
+              className="px-7 py-3 fantasy-cta font-bold rounded-xl text-sm inline-flex items-center justify-center gap-2"
             >
               <Eye className="w-4 h-4" />
               <span>
@@ -605,7 +605,7 @@ export function OfflineArena({
 
     return (
       <div className="max-w-xl mx-auto px-4 py-10 space-y-6">
-        <div className="p-6 rounded-2xl bg-[#141923] border border-rose-500/40 text-center space-y-5">
+        <div className="p-6 rounded-2xl fantasy-panel border-rose-500/40 text-center space-y-5">
           <ShieldAlert className="w-10 h-10 text-rose-400 mx-auto" />
           <h2 className="text-3xl font-display text-[#F1EDE4]">
             الطلقة الأخيرة للصياد ({hunter.name})
@@ -624,7 +624,7 @@ export function OfflineArena({
                   setGameState(next);
                   soundFx.playDawnChime();
                 }}
-                className="p-3 rounded-lg bg-[#0B0D12] border border-white/15 hover:border-rose-400 text-sm font-semibold text-[#F1EDE4] transition-colors"
+                className="p-3 rounded-xl fantasy-btn-crimson fantasy-btn-compact text-sm font-bold"
               >
                 {t.name}
               </button>
@@ -669,7 +669,7 @@ export function OfflineArena({
                   <button
                     type="button"
                     onClick={() => setDiscussionPaused((v) => !v)}
-                    className="px-3 py-2 text-xs font-semibold fantasy-inset rounded-lg text-slate-200"
+                    className="px-3.5 py-2 text-xs font-bold fantasy-btn-obsidian fantasy-btn-compact rounded-xl"
                   >
                     {discussionPaused ? 'استئناف' : 'إيقاف مؤقت'}
                   </button>
@@ -678,7 +678,7 @@ export function OfflineArena({
               <button
                 type="button"
                 onClick={handleResetSession}
-                className="px-3 py-2 text-xs font-semibold fantasy-inset rounded-lg text-rose-300 hover:text-rose-200"
+                className="px-3.5 py-2 text-xs font-bold fantasy-btn-crimson fantasy-btn-compact rounded-xl"
               >
                 إنهاء الجلسة
               </button>
@@ -712,7 +712,7 @@ export function OfflineArena({
                   setDiscussionPaused(false);
                   soundFx.playTick();
                 }}
-                className="px-6 py-3 fantasy-cta font-bold rounded-xl text-sm transition-colors"
+                className="px-7 py-3 fantasy-cta font-bold rounded-xl text-sm"
               >
                 بدء نقاش القلعة
               </button>
@@ -727,7 +727,7 @@ export function OfflineArena({
                   setIsCardRevealed(false);
                   soundFx.playTick();
                 }}
-                className="inline-flex items-center gap-2 px-6 py-3 fantasy-cta font-bold rounded-xl text-sm transition-colors"
+                className="inline-flex items-center gap-2 px-7 py-3 fantasy-cta font-bold rounded-xl text-sm"
               >
                 <Vote className="w-4 h-4" />
                 <span>الانتقال إلى مرحلة التصويت</span>
@@ -817,7 +817,7 @@ export function OfflineArena({
           <button
             type="button"
             onClick={handleResetSession}
-            className="text-xs text-rose-300 hover:text-rose-200 underline"
+            className="px-3.5 py-1.5 rounded-lg fantasy-btn-crimson fantasy-btn-compact text-xs font-semibold"
           >
             إنهاء الجلسة
           </button>
@@ -838,7 +838,7 @@ export function OfflineArena({
                 soundFx.playTick();
                 setIsCardRevealed(true);
               }}
-              className="px-6 py-3 fantasy-cta font-bold rounded-xl text-sm transition-colors"
+              className="px-7 py-3 fantasy-cta font-bold rounded-xl text-sm"
             >
               أنا {currentVoter.name} — افتح ورقة التصويت
             </button>
@@ -864,7 +864,7 @@ export function OfflineArena({
                     key={p.id}
                     type="button"
                     onClick={() => castVote(p.id)}
-                    className="p-3 rounded-lg fantasy-inset hover:border-amber-500 text-sm font-semibold text-[#F1EDE4] transition-colors flex items-center gap-2"
+                    className="p-3 rounded-xl fantasy-btn-obsidian fantasy-btn-compact text-sm font-semibold flex items-center gap-2"
                   >
                     <Flame className="w-4 h-4 text-rose-400 shrink-0" />
                     <span className="truncate">{p.name}</span>
@@ -875,7 +875,7 @@ export function OfflineArena({
             <button
               type="button"
               onClick={() => castVote('skip')}
-              className="w-full py-2.5 px-4 fantasy-inset hover:bg-[#1B2230] rounded-lg text-sm font-semibold text-slate-300 transition-colors"
+              className="w-full py-2.5 px-6 fantasy-btn-obsidian rounded-xl text-sm font-semibold"
             >
               الامتناع عن التصويت هذه الجولة
             </button>

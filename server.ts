@@ -193,14 +193,28 @@ function verifyRoomPassword(password: string, storedHash: string | null | undefi
 const app = express();
 app.use(express.json());
 
-// Allow Capacitor Android/iOS WebView origins and cross-origin API requests cleanly
+// Allow Capacitor Android/iOS WebView origins and valid HTTPS app origins cleanly
 app.use('/api', (req, res, next) => {
   const origin = req.headers.origin;
-  if (origin) {
+  const rawHost = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const host = String(Array.isArray(rawHost) ? rawHost[0] : rawHost).split(',')[0].trim();
+  const isAllowedOrigin =
+    typeof origin === 'string' &&
+    (origin === 'https://localhost' ||
+      origin === 'http://localhost' ||
+      origin.startsWith('http://localhost:') ||
+      origin.startsWith('https://localhost:') ||
+      origin === 'capacitor://localhost' ||
+      (host && (origin === `https://${host}` || origin === `http://${host}`)));
+
+  if (isAllowedOrigin && origin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+  } else if (!req.headers.authorization && !origin) {
+    // Same-origin non-CORS or server-to-server requests do not need wildcard ACAO
+  } else if (origin && /^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?$/.test(origin) && !req.headers.authorization) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -489,7 +503,88 @@ app.get('/api/ice-config', (_req, res) => {
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, activeRooms: rooms.size });
+  res.json({ ok: true, activeRooms: rooms.size, apkAuth: true });
+});
+
+// Ephemeral one-time handoff store for Android APK Google sign-in via external browser
+interface ApkAuthHandoffEntry {
+  uid: string;
+  idToken: string;
+  accessToken: string;
+  expiresAt: number;
+}
+const apkAuthHandoffs = new Map<string, ApkAuthHandoffEntry>();
+const APK_AUTH_SESSION_RE = /^[a-zA-Z0-9_-]{24,128}$/;
+
+function pruneExpiredApkAuthHandoffs(): void {
+  const now = Date.now();
+  for (const [key, entry] of apkAuthHandoffs.entries()) {
+    if (entry.expiresAt <= now) {
+      apkAuthHandoffs.delete(key);
+    }
+  }
+}
+
+app.post('/api/apk-auth/complete', async (req, res) => {
+  pruneExpiredApkAuthHandoffs();
+  const body = (req.body || {}) as Record<string, unknown>;
+  const session = typeof body.session === 'string' ? body.session.trim() : '';
+  const idToken = typeof body.idToken === 'string' ? body.idToken.trim() : '';
+  const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : '';
+  const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+  if (!APK_AUTH_SESSION_RE.test(session)) {
+    res.status(400).json({ ok: false, error: 'invalid_session' });
+    return;
+  }
+  if ((!idToken && !accessToken) || idToken.length > 4096 || accessToken.length > 4096) {
+    res.status(400).json({ ok: false, error: 'invalid_credentials' });
+    return;
+  }
+
+  let verifiedUid = 'verified';
+  if (firebaseProjectId) {
+    const uid = await verifyFirebaseIdToken(bearerToken);
+    if (!uid) {
+      res.status(401).json({ ok: false, error: 'unauthorized' });
+      return;
+    }
+    verifiedUid = uid;
+  }
+
+  if (apkAuthHandoffs.size >= 500) {
+    const oldestKey = apkAuthHandoffs.keys().next().value;
+    if (oldestKey) apkAuthHandoffs.delete(oldestKey);
+  }
+  apkAuthHandoffs.set(session, {
+    uid: verifiedUid,
+    idToken,
+    accessToken,
+    expiresAt: Date.now() + 180_000,
+  });
+  res.json({ ok: true });
+});
+
+app.get('/api/apk-auth/poll', (req, res) => {
+  pruneExpiredApkAuthHandoffs();
+  const session = typeof req.query.session === 'string' ? req.query.session.trim() : '';
+  if (!APK_AUTH_SESSION_RE.test(session)) {
+    res.status(400).json({ status: 'invalid' });
+    return;
+  }
+  const entry = apkAuthHandoffs.get(session);
+  if (!entry) {
+    res.json({ status: 'pending' });
+    return;
+  }
+  apkAuthHandoffs.delete(session);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    status: 'ready',
+    idToken: entry.idToken,
+    accessToken: entry.accessToken,
+  });
 });
 
 async function startServer() {

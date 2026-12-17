@@ -23,8 +23,9 @@
   body {
     background-color: var(--castle-obsidian);
     background-image:
-      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(212, 175, 55, 0.08), transparent 70%),
-      radial-gradient(circle at 15% 85%, rgba(159, 18, 57, 0.07), transparent 55%);
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(212, 175, 55, 0.1), transparent 70%),
+      radial-gradient(circle at 15% 85%, rgba(159, 18, 57, 0.08), transparent 55%),
+      radial-gradient(circle at 85% 65%, rgba(168, 128, 52, 0.06), transparent 50%);
     background-attachment: fixed;
   }
 
@@ -39,39 +40,297 @@
   }
 }
 
-/* Royal Castle Fantasy Surfaces */
+/* ============================================================
+   Royal Castle Forged Surfaces & Filigree Dividers
+   Matched to the carved bronze-gold & obsidian ONLINE/OFFLINE emblems
+   ============================================================ */
+
 .fantasy-panel {
-  background: linear-gradient(180deg, rgba(22, 28, 41, 0.96) 0%, rgba(13, 17, 26, 0.98) 100%);
-  border: 1px solid rgba(212, 175, 55, 0.22);
-  box-shadow: inset 0 1px 0 rgba(245, 210, 118, 0.09);
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(216, 174, 88, 0.09), transparent 65%),
+    linear-gradient(180deg, rgba(24, 29, 40, 0.96) 0%, rgba(12, 16, 24, 0.98) 100%);
+  border: 1px solid rgba(196, 158, 86, 0.32);
+  box-shadow:
+    inset 0 0 0 1px rgba(8, 10, 15, 0.65),
+    inset 0 1px 0 rgba(245, 214, 134, 0.16),
+    0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
 .fantasy-inset {
-  background: rgba(8, 10, 15, 0.88);
-  border: 1px solid rgba(212, 175, 55, 0.14);
+  background: linear-gradient(180deg, rgba(11, 14, 21, 0.94) 0%, rgba(8, 10, 15, 0.96) 100%);
+  border: 1px solid rgba(188, 150, 78, 0.22);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 .fantasy-gold-text {
-  background: linear-gradient(180deg, #F8E5A8 0%, #D4AF37 65%, #A67C1E 100%);
+  background: linear-gradient(180deg, #FFF0BE 0%, #E2BE68 55%, #B48731 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+.fantasy-divider {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(196, 158, 86, 0.28) 20%,
+    rgba(232, 198, 118, 0.65) 50%,
+    rgba(196, 158, 86, 0.28) 80%,
+    transparent 100%
+  );
+}
+
+.fantasy-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: linear-gradient(135deg, #F8E3A3 0%, #B88B36 100%);
+  border: 1px solid #0B0E15;
+  box-shadow: 0 0 8px rgba(232, 194, 102, 0.55);
+}
+
+/* ============================================================
+   Ornate Forged Fantasy Buttons (Matching ONLINE & OFFLINE Plaques)
+   ============================================================ */
+
+.fantasy-cta,
+.fantasy-btn-obsidian,
+.fantasy-btn-crimson,
+.fantasy-btn-emerald,
+.fantasy-btn-ivory {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/* Engraved side metallic diamond finials (like the ONLINE/OFFLINE side tips) */
+.fantasy-cta::before,
+.fantasy-cta::after,
+.fantasy-btn-obsidian::before,
+.fantasy-btn-obsidian::after,
+.fantasy-btn-crimson::before,
+.fantasy-btn-crimson::after,
+.fantasy-btn-emerald::before,
+.fantasy-btn-emerald::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translateY(-50%) rotate(45deg);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.85;
+}
+
+.fantasy-cta::before,
+.fantasy-btn-obsidian::before,
+.fantasy-btn-crimson::before,
+.fantasy-btn-emerald::before {
+  left: 6px;
+}
+
+.fantasy-cta::after,
+.fantasy-btn-obsidian::after,
+.fantasy-btn-crimson::after,
+.fantasy-btn-emerald::after {
+  right: 6px;
+}
+
+/* Hide side diamonds on ultra-compact icon-only or square counter buttons */
+.fantasy-btn-compact::before,
+.fantasy-btn-compact::after {
+  display: none;
+}
+
+/* 1. Primary Burnished Gold Plaque (Matches ONLINE button) */
 .fantasy-cta {
-  background: linear-gradient(180deg, #F5C451 0%, #D49A21 100%);
-  color: #120E06;
-  border: 1px solid rgba(255, 232, 163, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.45);
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 92%, rgba(255, 211, 108, 0.42), transparent 72%),
+    radial-gradient(ellipse 68% 42% at 50% 8%, rgba(255, 224, 142, 0.28), transparent 68%),
+    linear-gradient(180deg, #8A652B 0%, #6C4D1E 48%, #4F3613 100%);
+  color: #FFF2C8;
+  text-shadow: 0 1px 2px rgba(14, 9, 3, 0.92);
+  border: 1px solid #D9B462;
+  box-shadow:
+    inset 0 0 0 2px rgba(24, 16, 6, 0.58),
+    inset 0 0 0 3px rgba(242, 208, 126, 0.36),
+    inset 0 1px 0 rgba(255, 240, 190, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.52),
+    0 0 14px rgba(212, 175, 55, 0.16);
+}
+
+.fantasy-cta::before,
+.fantasy-cta::after {
+  background: linear-gradient(135deg, #FFF1C2 0%, #C49742 100%);
+  box-shadow: 0 0 4px rgba(255, 220, 130, 0.55);
 }
 
 .fantasy-cta:hover:not(:disabled) {
-  background: linear-gradient(180deg, #FAD068 0%, #E0A72C 100%);
+  filter: brightness(1.1);
+  border-color: #F2D180;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 2px rgba(24, 16, 6, 0.52),
+    inset 0 0 0 3px rgba(250, 220, 146, 0.52),
+    inset 0 1px 0 rgba(255, 244, 206, 0.65),
+    0 8px 20px rgba(0, 0, 0, 0.58),
+    0 0 18px rgba(224, 182, 76, 0.3);
 }
 
-.fantasy-divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.4) 50%, transparent 100%);
+/* 2. Secondary Forged Obsidian & Bronze Plaque (Matches OFFLINE button) */
+.fantasy-btn-obsidian {
+  background:
+    radial-gradient(ellipse 78% 45% at 50% 0%, rgba(214, 176, 98, 0.14), transparent 70%),
+    linear-gradient(180deg, #242B37 0%, #161C26 52%, #0F131B 100%);
+  color: #EFE2BE;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
+  border: 1px solid rgba(196, 158, 86, 0.58);
+  box-shadow:
+    inset 0 0 0 2px rgba(7, 9, 14, 0.72),
+    inset 0 0 0 3px rgba(212, 175, 92, 0.24),
+    inset 0 1px 0 rgba(244, 212, 134, 0.24),
+    0 5px 14px rgba(0, 0, 0, 0.48);
+}
+
+.fantasy-btn-obsidian::before,
+.fantasy-btn-obsidian::after {
+  background: linear-gradient(135deg, #D9BA74 0%, #7C6233 100%);
+  border: 1px solid rgba(10, 12, 18, 0.8);
+}
+
+.fantasy-btn-obsidian:hover:not(:disabled) {
+  border-color: rgba(232, 194, 112, 0.85);
+  color: #FFF4D2;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 2px rgba(7, 9, 14, 0.68),
+    inset 0 0 0 3px rgba(232, 194, 112, 0.38),
+    0 7px 18px rgba(0, 0, 0, 0.56);
+}
+
+/* 3. Crimson-Garnet & Antique Gold Plaque (Exit, Attack, Wolf Actions, Danger) */
+.fantasy-btn-crimson {
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 90%, rgba(225, 29, 72, 0.35), transparent 72%),
+    linear-gradient(180deg, #5A1828 0%, #3E101B 52%, #290911 100%);
+  color: #FFE9EC;
+  text-shadow: 0 1px 2px rgba(12, 2, 5, 0.92);
+  border: 1px solid rgba(218, 128, 116, 0.65);
+  box-shadow:
+    inset 0 0 0 2px rgba(22, 5, 9, 0.66),
+    inset 0 0 0 3px rgba(240, 152, 146, 0.28),
+    inset 0 1px 0 rgba(255, 206, 206, 0.26),
+    0 6px 16px rgba(0, 0, 0, 0.52);
+}
+
+.fantasy-btn-crimson::before,
+.fantasy-btn-crimson::after {
+  background: linear-gradient(135deg, #F5B5A8 0%, #A84452 100%);
+}
+
+.fantasy-btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.12);
+  border-color: rgba(244, 162, 142, 0.88);
+  transform: translateY(-1px);
+}
+
+/* 4. Emerald-Obsidian & Antique Gold Plaque (Protect, Heal, Ready) */
+.fantasy-btn-emerald {
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 90%, rgba(16, 185, 129, 0.3), transparent 72%),
+    linear-gradient(180deg, #164436 0%, #0F3026 52%, #091F18 100%);
+  color: #E7FFF4;
+  text-shadow: 0 1px 2px rgba(4, 16, 12, 0.92);
+  border: 1px solid rgba(116, 204, 164, 0.62);
+  box-shadow:
+    inset 0 0 0 2px rgba(5, 18, 14, 0.66),
+    inset 0 0 0 3px rgba(176, 232, 198, 0.26),
+    inset 0 1px 0 rgba(210, 255, 232, 0.28),
+    0 6px 16px rgba(0, 0, 0, 0.52);
+}
+
+.fantasy-btn-emerald::before,
+.fantasy-btn-emerald::after {
+  background: linear-gradient(135deg, #CBEED9 0%, #3E8E6E 100%);
+}
+
+.fantasy-btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.12);
+  border-color: rgba(164, 230, 196, 0.88);
+  transform: translateY(-1px);
+}
+
+/* 5. Royal Ivory-Gold Plaque (For Google Sign-In so Google logo stays crisp) */
+.fantasy-btn-ivory {
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(255, 255, 255, 0.85), transparent 70%),
+    linear-gradient(180deg, #FBF6E9 0%, #EDE2C6 100%);
+  color: #1A140A;
+  border: 1px solid #C9A14A;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 252, 242, 0.82),
+    inset 0 0 0 3px rgba(182, 140, 58, 0.42),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.fantasy-btn-ivory:hover:not(:disabled) {
+  filter: brightness(1.04);
+  border-color: #E5C16E;
+  transform: translateY(-1px);
+}
+
+.fantasy-cta:active:not(:disabled),
+.fantasy-btn-obsidian:active:not(:disabled),
+.fantasy-btn-crimson:active:not(:disabled),
+.fantasy-btn-emerald:active:not(:disabled),
+.fantasy-btn-ivory:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Ornate Bottom Nav Medallion Buttons */
+.fantasy-nav-btn {
+  background: linear-gradient(180deg, rgba(20, 25, 35, 0.65) 0%, rgba(11, 14, 21, 0.8) 100%);
+  border: 1px solid rgba(186, 148, 78, 0.16);
+  color: #9CA6B8;
+  transition: transform 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.fantasy-nav-btn:hover {
+  border-color: rgba(212, 175, 92, 0.45);
+  color: #F4DFA2;
+}
+
+.fantasy-nav-btn-active {
+  background:
+    radial-gradient(ellipse 75% 55% at 50% 85%, rgba(232, 186, 82, 0.28), transparent 75%),
+    linear-gradient(180deg, #4B381B 0%, #2B2010 100%);
+  border: 1px solid #D9B462;
+  color: #FFF0BE;
+  box-shadow:
+    inset 0 0 0 1px rgba(14, 10, 4, 0.6),
+    inset 0 0 0 2px rgba(242, 206, 122, 0.25),
+    0 0 12px rgba(212, 175, 55, 0.22);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {

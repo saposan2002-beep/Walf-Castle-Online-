@@ -1,12 +1,32 @@
-import React, { useState } from 'react';
-import { ArrowRight, Shield } from 'lucide-react';
-import { formatAuthErrorAr, signInWithApple, signInWithGoogle } from '../lib/firebase';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowRight, CheckCircle2, ExternalLink, RefreshCw, Server, Shield } from 'lucide-react';
+import {
+  checkNativeAuthServerHealth,
+  checkPendingNativeGoogleSignIn,
+  completePendingApkRedirectHandoff,
+  formatAuthErrorAr,
+  getNativeAuthBridgeUrl,
+  getPendingNativeAuthSession,
+  launchExternalSystemBrowser,
+  signInWithApple,
+  signInWithGoogle,
+  signInWithGoogleForApkHandoff,
+  type ApkHandoffResult,
+} from '../lib/firebase';
+import {
+  getApiBaseUrl,
+  isNativeAndroidApp,
+  setSavedCustomServerUrl,
+} from '../lib/serverUrl';
 import { soundFx } from '../lib/sound';
+
+const WOLF_EMBLEM_SRC = '/src/assets/images/faction_werewolf_1797361350199.jpg';
 
 interface AuthScreenProps {
   onSuccess: () => void;
   onContinueAsGuest: () => void;
   isModalOverlay?: boolean;
+  externalError?: string | null;
 }
 
 function GoogleLogoIcon() {
@@ -40,27 +60,274 @@ function AppleLogoIcon() {
   );
 }
 
+export function ApkAuthBridge({ onCancel }: { onCancel: () => void }) {
+  const [loading, setLoading] = useState(false);
+  const [handoffIntentUrl, setHandoffIntentUrl] = useState<string | null>(null);
+  const [handoffDeepLink, setHandoffDeepLink] = useState<string | null>(null);
+  const [serverSynced, setServerSynced] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const searchParams = new URLSearchParams(window.location.search);
+  const sessionId = searchParams.get('session');
+
+  const applyHandoffResult = useCallback((tokens: ApkHandoffResult) => {
+    setServerSynced(tokens.serverSynced);
+    const params =
+      tokens.serverSynced && tokens.sessionId
+        ? new URLSearchParams({
+            provider: 'google',
+            session: tokens.sessionId,
+          })
+        : new URLSearchParams({
+            provider: 'google',
+            idToken: tokens.idToken,
+            accessToken: tokens.accessToken,
+          });
+    const deepLink = `com.wolfcastle.game://auth?${params.toString()}`;
+    const intentUrl = `intent://auth?${params.toString()}#Intent;scheme=com.wolfcastle.game;package=com.wolfcastle.game;end`;
+    setHandoffIntentUrl(intentUrl);
+    setHandoffDeepLink(deepLink);
+    window.location.href = intentUrl;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void completePendingApkRedirectHandoff(sessionId)
+      .then((tokens) => {
+        if (active && tokens) {
+          applyHandoffResult(tokens);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMsg(formatAuthErrorAr(err));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionId, applyHandoffResult]);
+
+  const handleBridgeSignIn = async () => {
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const outcome = await signInWithGoogleForApkHandoff(sessionId);
+      if (outcome === 'redirecting') {
+        return;
+      }
+      if (!outcome) {
+        setErrorMsg('تعذر استخراج بيانات الجلسة من حساب جوجل. حاول مرة أخرى.');
+        return;
+      }
+      applyHandoffResult(outcome);
+    } catch (err) {
+      setErrorMsg(formatAuthErrorAr(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="relative min-h-[100dvh] flex items-center justify-center bg-[#080A0F] text-[#F3EDE0] px-4 py-6 overflow-hidden">
+      <div className="relative z-10 w-full max-w-md fantasy-panel rounded-2xl p-6 sm:p-8 space-y-5 text-center">
+        <div className="flex flex-col items-center space-y-3">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden border border-amber-500/45 bg-[#121722] shadow-lg">
+            <img
+              src={WOLF_EMBLEM_SRC}
+              alt="شعار قلعة الذئاب"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-top"
+            />
+          </div>
+          <h1 className="text-2xl font-display font-bold fantasy-gold-text">
+            ربط الحساب بتطبيق قلعة الذئاب
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            أكمل تسجيل الدخول عبر جوجل في المتصفح ليتم تفعيل حسابك تلقائياً داخل تطبيق الأندرويد.
+          </p>
+        </div>
+
+        <div className="fantasy-divider" />
+
+        {!handoffIntentUrl ? (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleBridgeSignIn}
+            className="w-full min-h-[48px] py-3 px-6 rounded-xl fantasy-btn-ivory font-bold text-sm flex items-center justify-center gap-3 disabled:opacity-60 whitespace-nowrap"
+          >
+            <GoogleLogoIcon />
+            <span>{loading ? 'جاري تسجيل الدخول...' : 'المتابعة بواسطة جوجل'}</span>
+          </button>
+        ) : (
+          <div className="space-y-3">
+            <div className="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-500/35 text-xs text-emerald-200 flex items-center justify-center gap-2 leading-relaxed">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                {serverSynced
+                  ? 'تم توثيق حسابك بنجاح! اضغط للعودة أو ارجع إلى تطبيق قلعة الذئاب وسيتم الدخول تلقائياً.'
+                  : 'تم توثيق حسابك بنجاح! اضغط الزر أدناه للعودة إلى تطبيق قلعة الذئاب.'}
+              </span>
+            </div>
+            <a
+              href={handoffIntentUrl}
+              className="w-full min-h-[48px] py-3 px-6 rounded-xl fantasy-cta font-bold text-sm flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>العودة إلى تطبيق قلعة الذئاب</span>
+            </a>
+            {handoffDeepLink && (
+              <a
+                href={handoffDeepLink}
+                className="w-full min-h-[42px] py-2 px-5 rounded-xl fantasy-btn-obsidian font-semibold text-xs flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <span>رابط عودة بديل للتطبيق</span>
+              </a>
+            )}
+          </div>
+        )}
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 leading-relaxed"
+          >
+            {errorMsg}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-5 py-2 rounded-xl fantasy-btn-obsidian text-xs font-semibold"
+        >
+          متابعة اللعب عبر المتصفح بدلاً من ذلك
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function AuthScreen({
   onSuccess,
   onContinueAsGuest,
   isModalOverlay = false,
+  externalError = null,
 }: AuthScreenProps) {
+  const isNative = isNativeAndroidApp();
   const [loadingProvider, setLoadingProvider] = useState<'google' | 'apple' | null>(null);
+  const [waitingNativeBrowser, setWaitingNativeBrowser] = useState<boolean>(
+    () => isNative && Boolean(getPendingNativeAuthSession()),
+  );
+  const [checkingNative, setCheckingNative] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [serverHealth, setServerHealth] = useState<{
+    checked: boolean;
+    reachable: boolean;
+    apkAuthSupported: boolean;
+    serverOrigin: string;
+  }>({
+    checked: !isNative,
+    reachable: true,
+    apkAuthSupported: true,
+    serverOrigin: getApiBaseUrl(),
+  });
+  const [showServerEditor, setShowServerEditor] = useState(false);
+  const [serverUrlInput, setServerUrlInput] = useState(() => getApiBaseUrl());
+
+  const runHealthCheck = useCallback(async () => {
+    if (!isNative) return;
+    const result = await checkNativeAuthServerHealth();
+    setServerHealth({
+      checked: true,
+      reachable: result.reachable,
+      apkAuthSupported: result.apkAuthSupported,
+      serverOrigin: result.serverOrigin,
+    });
+    if (!result.reachable) {
+      setShowServerEditor(true);
+    }
+  }, [isNative]);
+
+  useEffect(() => {
+    if (!isNative) return;
+    void runHealthCheck();
+  }, [isNative, runHealthCheck]);
+
+  const displayedError = errorMsg ?? externalError;
 
   const handleGoogle = async () => {
     soundFx.playTick();
     setErrorMsg(null);
+    if (isNative && serverHealth.checked && !serverHealth.reachable) {
+      setShowServerEditor(true);
+      setErrorMsg(
+        'تعذر الوصول إلى خادم التطبيق المحدد. أدخل رابط الخادم المنشور أدناه ثم أعد المحاولة.',
+      );
+      return;
+    }
     setLoadingProvider('google');
     try {
       const signedIn = await signInWithGoogle();
       if (signedIn) {
         onSuccess();
+      } else if (isNative) {
+        setWaitingNativeBrowser(true);
       }
     } catch (err) {
       setErrorMsg(formatAuthErrorAr(err));
     } finally {
       setLoadingProvider(null);
+    }
+  };
+
+  const handleManualCheckNativeAuth = async () => {
+    soundFx.playTick();
+    setErrorMsg(null);
+    setCheckingNative(true);
+    try {
+      const status = await checkPendingNativeGoogleSignIn();
+      if (status === 'signed_in') {
+        setWaitingNativeBrowser(false);
+        onSuccess();
+      } else {
+        setErrorMsg('لم يكتمل تسجيل الدخول في المتصفح بعد. أكمله في Chrome ثم ارجع هنا.');
+      }
+    } catch (err) {
+      setErrorMsg(formatAuthErrorAr(err));
+    } finally {
+      setCheckingNative(false);
+    }
+  };
+
+  const handleReopenNativeBrowser = () => {
+    const existing = getPendingNativeAuthSession();
+    if (!existing) {
+      void handleGoogle();
+      return;
+    }
+    soundFx.playTick();
+    launchExternalSystemBrowser(getNativeAuthBridgeUrl(existing));
+  };
+
+  const handleSaveServerUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    soundFx.playTick();
+    setErrorMsg(null);
+    const saved = setSavedCustomServerUrl(serverUrlInput);
+    setServerUrlInput(saved || getApiBaseUrl());
+    const result = await checkNativeAuthServerHealth();
+    setServerHealth({
+      checked: true,
+      reachable: result.reachable,
+      apkAuthSupported: result.apkAuthSupported,
+      serverOrigin: result.serverOrigin,
+    });
+    if (result.reachable) {
+      setShowServerEditor(false);
+    } else {
+      setErrorMsg('لم يستجب الخادم على هذا الرابط. تأكد من الرابط الكامل بصيغة https://...');
     }
   };
 
@@ -81,39 +348,39 @@ export function AuthScreen({
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-[#080A0F] text-[#F3EDE0] px-4 py-8 overflow-hidden">
-      {/* Castle Backdrop */}
+    <div className="relative min-h-[100dvh] flex items-center justify-center bg-[#080A0F] text-[#F3EDE0] px-4 py-6 overflow-hidden">
+      {/* Wolf Backdrop */}
       <div className="absolute inset-0 pointer-events-none">
         <img
-          src="/src/assets/images/castle_hero_backdrop_1797361350703.jpg"
-          alt="بوابة قلعة الذئاب"
+          src={WOLF_EMBLEM_SRC}
+          alt="فريق الذئاب"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center opacity-40"
+          className="w-full h-full object-cover object-top opacity-30"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080A0F] via-[#080A0F]/80 to-[#080A0F]/55" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080A0F] via-[#080A0F]/85 to-[#080A0F]/60" />
       </div>
 
       {/* Login Panel */}
-      <div className="relative z-10 w-full max-w-md fantasy-panel rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col items-center text-center space-y-4">
-          <div className="w-20 h-20 rounded-2xl overflow-hidden border border-amber-500/40 bg-[#121722] flex items-center justify-center shadow-lg">
+      <div className="relative z-10 w-full max-w-md fantasy-panel rounded-2xl p-5 sm:p-8 space-y-5">
+        <div className="flex flex-col items-center text-center space-y-3">
+          <div className="w-20 h-20 rounded-2xl overflow-hidden border border-amber-500/45 bg-[#121722] flex items-center justify-center shadow-lg">
             <img
-              src="/src/assets/images/card_back_crest_1797361351980.jpg"
+              src={WOLF_EMBLEM_SRC}
               alt="شعار قلعة الذئاب"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top"
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="text-xs text-amber-400 font-semibold flex items-center justify-center gap-1.5">
               <Shield className="w-3.5 h-3.5" />
               <span>بوابة القلعة · تسجيل الدخول</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-display font-bold fantasy-gold-text">
+            <h1 className="text-2xl sm:text-4xl font-display font-bold fantasy-gold-text">
               قلعة الذئاب
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-sm">
               سجّل دخولك لحفظ انتصاراتك في لوحة المتصدرين ومزامنة هويتك وسجل مبارياتك عبر أجهزتك.
             </p>
           </div>
@@ -126,19 +393,77 @@ export function AuthScreen({
             type="button"
             disabled={loadingProvider !== null}
             onClick={handleGoogle}
-            className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#F8F5EE] hover:bg-white text-[#14171F] font-bold text-sm flex items-center justify-center gap-3 border border-amber-200/60 transition-colors disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="w-full min-h-[48px] py-3 px-6 rounded-xl fantasy-btn-ivory font-bold text-sm flex items-center justify-center gap-3 disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <GoogleLogoIcon />
             <span>
-              {loadingProvider === 'google' ? 'جاري الاتصال بحساب جوجل...' : 'المتابعة بواسطة جوجل'}
+              {loadingProvider === 'google' ? 'جاري فتح المتصفح...' : 'المتابعة بواسطة جوجل'}
             </span>
           </button>
+
+          {waitingNativeBrowser && isNative && (
+            <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/35 space-y-2.5 text-center">
+              <p className="text-xs text-amber-100 leading-relaxed">
+                أكمل تسجيل الدخول بحساب جوجل في متصفح Chrome، ثم ارجع إلى التطبيق ليتم الدخول تلقائياً.
+              </p>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={checkingNative}
+                  onClick={handleManualCheckNativeAuth}
+                  className="w-full min-h-[42px] py-2 px-5 rounded-xl fantasy-cta font-bold text-xs inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${checkingNative ? 'animate-spin' : ''}`} />
+                  <span>{checkingNative ? 'جاري التحقق...' : 'التحقق من إتمام الدخول'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReopenNativeBrowser}
+                  className="w-full min-h-[38px] py-2 px-5 rounded-xl fantasy-btn-obsidian font-semibold text-xs inline-flex items-center justify-center gap-2"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+                  <span>إعادة فتح صفحة الدخول في المتصفح</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isNative && showServerEditor && (
+            <form
+              onSubmit={handleSaveServerUrl}
+              className="p-3.5 rounded-xl fantasy-inset border-amber-500/30 space-y-2.5 text-right"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-amber-300 flex items-center gap-1.5">
+                  <Server className="w-3.5 h-3.5" />
+                  <span>خادم تسجيل الدخول والغرف</span>
+                </span>
+                <span className={serverHealth.reachable ? 'text-emerald-400' : 'text-rose-400'}>
+                  {serverHealth.reachable ? 'متصل' : 'غير متصل'}
+                </span>
+              </div>
+              <input
+                type="url"
+                dir="ltr"
+                value={serverUrlInput}
+                onChange={(e) => setServerUrlInput(e.target.value)}
+                placeholder="https://your-server-url"
+                className="w-full bg-[#080A0F] border border-amber-500/25 rounded-lg px-3 py-2 text-xs text-[#F1EDE4] focus:outline-none focus:border-amber-400"
+              />
+              <button
+                type="submit"
+                className="w-full py-2 px-5 fantasy-cta font-bold rounded-xl text-xs"
+              >
+                حفظ رابط الخادم والتحقق
+              </button>
+            </form>
+          )}
 
           <button
             type="button"
             disabled={loadingProvider !== null}
             onClick={handleApple}
-            className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#10141D] hover:bg-[#181E2B] text-[#F3EDE0] font-bold text-sm flex items-center justify-center gap-3 border border-amber-500/35 transition-colors disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="w-full min-h-[48px] py-3 px-6 rounded-xl fantasy-btn-obsidian font-bold text-sm flex items-center justify-center gap-3 disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <AppleLogoIcon />
             <span>
@@ -147,16 +472,16 @@ export function AuthScreen({
           </button>
         </div>
 
-        {errorMsg && (
+        {displayedError && (
           <div
             role="alert"
             className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 leading-relaxed text-center"
           >
-            {errorMsg}
+            {displayedError}
           </div>
         )}
 
-        <div className="pt-1 flex items-center justify-center">
+        <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
             disabled={loadingProvider !== null}
@@ -164,11 +489,22 @@ export function AuthScreen({
               soundFx.playTick();
               onContinueAsGuest();
             }}
-            className="min-h-[44px] px-4 py-2 text-xs font-semibold text-amber-300/90 hover:text-amber-200 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-lg"
+            className="min-h-[44px] px-6 py-2 rounded-xl fantasy-btn-obsidian text-xs font-bold inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <span>{isModalOverlay ? 'العودة إلى اللعبة' : 'المتابعة كضيف'}</span>
             <ArrowRight className="w-3.5 h-3.5 rotate-180" />
           </button>
+
+          {isNative && (
+            <button
+              type="button"
+              onClick={() => setShowServerEditor((v) => !v)}
+              className="min-h-[44px] px-4 py-2 rounded-xl fantasy-btn-obsidian fantasy-btn-compact text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Server className="w-3.5 h-3.5 text-amber-300" />
+              <span>عنوان الخادم</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

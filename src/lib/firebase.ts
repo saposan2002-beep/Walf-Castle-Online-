@@ -1,12 +1,23 @@
+import { App as CapacitorApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   OAuthProvider,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
   getAuth,
+  getRedirectResult,
+  indexedDBLocalPersistence,
+  initializeAuth,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
+  type Auth,
   type User,
+  type UserCredential,
 } from 'firebase/auth';
 import {
   addDoc,
@@ -25,15 +36,31 @@ import {
   where,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { getApiBaseUrl, getShareBaseUrl, isNativeAndroidApp } from './serverUrl';
 import type { Faction } from '../shared/types';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+export const auth: Auth = (() => {
+  try {
+    return initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    return getAuth(app);
+  }
+})();
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 const appleProvider = new OAuthProvider('apple.com');
 appleProvider.addScope('email');
 appleProvider.addScope('name');
+
+const APK_AUTH_SESSION_STORAGE_KEY = 'wolf_castle_apk_auth_session_v2';
+const APK_AUTH_SESSION_TTL_MS = 15 * 60 * 1000;
+let nativeCredentialExchangeInFlight = false;
+let nativePollInFlight: Promise<'signed_in' | 'pending' | 'none'> | null = null;
 
 export enum OperationType {
   CREATE = 'create',
@@ -138,14 +165,413 @@ export interface LeaderboardEntry {
   soloWins: number;
 }
 
+function generateApkAuthSessionId(): string {
+  const bytes = new Uint8Array(24);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function getPendingNativeAuthSession(): string {
+  try {
+    const raw = localStorage.getItem(APK_AUTH_SESSION_STORAGE_KEY);
+    if (!raw) return '';
+    const parsed = JSON.parse(raw) as { session?: string; createdAt?: number };
+    if (
+      !parsed?.session ||
+      typeof parsed.createdAt !== 'number' ||
+      Date.now() - parsed.createdAt > APK_AUTH_SESSION_TTL_MS
+    ) {
+      localStorage.removeItem(APK_AUTH_SESSION_STORAGE_KEY);
+      return '';
+    }
+    return parsed.session;
+  } catch {
+    return '';
+  }
+}
+
+function savePendingNativeAuthSession(session: string): void {
+  try {
+    localStorage.setItem(
+      APK_AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({ session, createdAt: Date.now() }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearPendingNativeAuthSession(): void {
+  try {
+    localStorage.removeItem(APK_AUTH_SESSION_STORAGE_KEY);
+    sessionStorage.removeItem('wolf_castle_apk_auth_session');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getNativeAuthBridgeUrl(sessionOverride?: string): string {
+  const session = sessionOverride || getPendingNativeAuthSession();
+  const bridgeBase = getShareBaseUrl();
+  const params = new URLSearchParams({
+    apk_auth: 'google',
+  });
+  if (session) {
+    params.set('session', session);
+  }
+  return `${bridgeBase}/?${params.toString()}`;
+}
+
+export function launchExternalSystemBrowser(url: string): void {
+  // On Capacitor Android, navigating to an external HTTPS origin triggers
+  // BridgeWebViewClient.shouldOverrideUrlLoading -> Bridge.launchIntent ->
+  // Intent.ACTION_VIEW, launching external Chrome while keeping the WebView on https://localhost.
+  window.location.assign(url);
+}
+
+export async function checkNativeAuthServerHealth(): Promise<{
+  reachable: boolean;
+  apkAuthSupported: boolean;
+  serverOrigin: string;
+}> {
+  const serverOrigin = getApiBaseUrl();
+  if (!serverOrigin) {
+    return { reachable: false, apkAuthSupported: false, serverOrigin: '' };
+  }
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 5000);
+  try {
+    const resp = await fetch(`${serverOrigin}/api/health`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!resp.ok) {
+      return { reachable: false, apkAuthSupported: false, serverOrigin };
+    }
+    const data = (await resp.json()) as { ok?: boolean; apkAuth?: boolean };
+    return {
+      reachable: Boolean(data?.ok),
+      apkAuthSupported: Boolean(data?.apkAuth),
+      serverOrigin,
+    };
+  } catch {
+    return { reachable: false, apkAuthSupported: false, serverOrigin };
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+async function completeNativeGoogleCredential(
+  idToken: string,
+  accessToken: string,
+): Promise<boolean> {
+  if ((!idToken && !accessToken) || nativeCredentialExchangeInFlight) {
+    return false;
+  }
+  nativeCredentialExchangeInFlight = true;
+  try {
+    const attempts: Array<[string | null, string | null]> = [];
+    if (idToken && accessToken) {
+      attempts.push([idToken, accessToken], [null, accessToken], [idToken, null]);
+    } else if (idToken) {
+      attempts.push([idToken, null]);
+    } else {
+      attempts.push([null, accessToken]);
+    }
+
+    let lastError: unknown = null;
+    for (const [tryId, tryAccess] of attempts) {
+      try {
+        const credential = GoogleAuthProvider.credential(tryId, tryAccess);
+        await signInWithCredential(auth, credential);
+        clearPendingNativeAuthSession();
+        return true;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError ?? new Error('تعذر تفعيل جلسة حساب جوجل داخل التطبيق.');
+  } finally {
+    nativeCredentialExchangeInFlight = false;
+  }
+}
+
+export async function checkPendingNativeGoogleSignIn(
+  sessionOverride?: string,
+): Promise<'signed_in' | 'pending' | 'none'> {
+  if (!isNativeAndroidApp()) return 'none';
+  if (auth.currentUser) {
+    clearPendingNativeAuthSession();
+    return 'signed_in';
+  }
+  const session = sessionOverride?.trim() || getPendingNativeAuthSession();
+  if (!session) return 'none';
+
+  if (nativePollInFlight) {
+    return nativePollInFlight;
+  }
+
+  const run = async (): Promise<'signed_in' | 'pending' | 'none'> => {
+    const apiBase = getApiBaseUrl();
+    if (!apiBase) return 'pending';
+
+    const resp = await fetch(
+      `${apiBase}/api/apk-auth/poll?session=${encodeURIComponent(session)}`,
+      { cache: 'no-store' },
+    );
+    if (!resp.ok) return 'pending';
+    const data = (await resp.json()) as {
+      status?: string;
+      idToken?: string;
+      accessToken?: string;
+    };
+    if (data.status === 'ready' && (data.idToken || data.accessToken)) {
+      const ok = await completeNativeGoogleCredential(data.idToken || '', data.accessToken || '');
+      return ok ? 'signed_in' : 'pending';
+    }
+    return 'pending';
+  };
+
+  nativePollInFlight = run().finally(() => {
+    nativePollInFlight = null;
+  });
+  return nativePollInFlight;
+}
+
 export async function signInWithGoogle(): Promise<User | null> {
+  if (isNativeAndroidApp()) {
+    const session = generateApkAuthSessionId();
+    savePendingNativeAuthSession(session);
+    const bridgeUrl = getNativeAuthBridgeUrl(session);
+    try {
+      launchExternalSystemBrowser(bridgeUrl);
+    } catch {
+      await Browser.open({ url: bridgeUrl });
+    }
+    return null;
+  }
   const result = await signInWithPopup(auth, googleProvider);
   return result.user;
 }
 
+export interface ApkHandoffResult {
+  idToken: string;
+  accessToken: string;
+  serverSynced: boolean;
+  sessionId: string;
+}
+
+async function finalizeApkHandoffCredential(
+  result: UserCredential,
+  sessionId?: string | null,
+): Promise<ApkHandoffResult | null> {
+  const cred = GoogleAuthProvider.credentialFromResult(result);
+  const idToken = cred?.idToken || '';
+  const accessToken = cred?.accessToken || '';
+  if (!idToken && !accessToken) {
+    return null;
+  }
+
+  const cleanSession = (sessionId || '').trim();
+  let serverSynced = false;
+  if (cleanSession) {
+    try {
+      const firebaseIdToken = await result.user.getIdToken();
+      const resp = await fetch('/api/apk-auth/complete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${firebaseIdToken}`,
+        },
+        body: JSON.stringify({
+          session: cleanSession,
+          idToken,
+          accessToken,
+        }),
+      });
+      serverSynced = resp.ok;
+    } catch {
+      serverSynced = false;
+    }
+  }
+
+  return {
+    idToken,
+    accessToken,
+    serverSynced,
+    sessionId: cleanSession,
+  };
+}
+
+export async function completePendingApkRedirectHandoff(
+  sessionId?: string | null,
+): Promise<ApkHandoffResult | null> {
+  const result = await getRedirectResult(auth);
+  if (!result) return null;
+  return finalizeApkHandoffCredential(result, sessionId);
+}
+
+export async function signInWithGoogleForApkHandoff(
+  sessionId?: string | null,
+): Promise<ApkHandoffResult | 'redirecting' | null> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return finalizeApkHandoffCredential(result, sessionId);
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return 'redirecting';
+    }
+    throw err;
+  }
+}
+
 export async function signInWithApple(): Promise<User | null> {
+  if (isNativeAndroidApp()) {
+    throw new Error(
+      'تسجيل الدخول بحساب أبل غير متاح حالياً داخل تطبيق أندرويد؛ يرجى استخدام المتابعة بواسطة جوجل أو الدخول كضيف.',
+    );
+  }
   const result = await signInWithPopup(auth, appleProvider);
   return result.user;
+}
+
+export function subscribeNativeAuthDeepLink(callbacks: {
+  onSuccess: () => void;
+  onError: (message: string) => void;
+}): () => void {
+  if (!isNativeAndroidApp()) {
+    return () => {};
+  }
+
+  let removed = false;
+  let urlListenerHandle: { remove: () => Promise<void> } | null = null;
+  let stateListenerHandle: { remove: () => Promise<void> } | null = null;
+
+  const handleIncomingAuthUrl = async (url: string | undefined) => {
+    if (!url || !url.startsWith('com.wolfcastle.game://auth')) return;
+
+    try {
+      await Browser.close();
+    } catch {
+      // External browser or already closed
+    }
+
+    try {
+      const parsed = new URL(url);
+      const errParam = parsed.searchParams.get('error');
+      if (errParam) {
+        clearPendingNativeAuthSession();
+        callbacks.onError(errParam);
+        return;
+      }
+
+      const provider = parsed.searchParams.get('provider');
+      const deepLinkSession = parsed.searchParams.get('session') || '';
+      const idToken = parsed.searchParams.get('idToken') || '';
+      const accessToken = parsed.searchParams.get('accessToken') || '';
+
+      if (provider === 'google' && (idToken || accessToken)) {
+        const ok = await completeNativeGoogleCredential(idToken, accessToken);
+        if (ok && !removed) {
+          callbacks.onSuccess();
+        }
+      } else {
+        const polled = await checkPendingNativeGoogleSignIn(deepLinkSession || undefined);
+        if (polled === 'signed_in' && !removed) {
+          callbacks.onSuccess();
+        } else if (!removed) {
+          callbacks.onError('لم تكتمل بيانات المصادقة العائدة من المتصفح.');
+        }
+      }
+    } catch (err) {
+      if (!removed) {
+        callbacks.onError(formatAuthErrorAr(err));
+      }
+    }
+  };
+
+  const pollOnceIfPending = async () => {
+    if (removed || !getPendingNativeAuthSession()) return;
+    try {
+      const status = await checkPendingNativeGoogleSignIn();
+      if (status === 'signed_in' && !removed) {
+        callbacks.onSuccess();
+      }
+    } catch (err) {
+      if (!removed) {
+        callbacks.onError(formatAuthErrorAr(err));
+      }
+    }
+  };
+
+  void CapacitorApp.getLaunchUrl()
+    .then((launch) => {
+      if (!removed && launch?.url) {
+        void handleIncomingAuthUrl(launch.url);
+      }
+    })
+    .catch(() => {});
+
+  void CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+    void handleIncomingAuthUrl(url);
+  }).then((handle) => {
+    if (removed) {
+      void handle.remove();
+    } else {
+      urlListenerHandle = handle;
+    }
+  });
+
+  void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+    if (isActive) {
+      void pollOnceIfPending();
+    }
+  }).then((handle) => {
+    if (removed) {
+      void handle.remove();
+    } else {
+      stateListenerHandle = handle;
+    }
+  });
+
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') {
+      void pollOnceIfPending();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  const pollTimer = window.setInterval(() => {
+    if (getPendingNativeAuthSession()) {
+      void pollOnceIfPending();
+    }
+  }, 2000);
+
+  return () => {
+    removed = true;
+    window.clearInterval(pollTimer);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (urlListenerHandle) {
+      void urlListenerHandle.remove();
+    }
+    if (stateListenerHandle) {
+      void stateListenerHandle.remove();
+    }
+  };
 }
 
 export function formatAuthErrorAr(error: unknown): string {
@@ -164,8 +590,12 @@ export function formatAuthErrorAr(error: unknown): string {
       return 'مزود تسجيل الدخول هذا غير مفعّل حالياً في إعدادات Firebase Authentication.';
     case 'auth/account-exists-with-different-credential':
       return 'يوجد حساب مسجّل مسبقاً بنفس البريد الإلكتروني عبر مزود دخول آخر.';
-    case 'auth/unauthorized-domain':
-      return 'هذا النطاق غير مضاف في قائمة النطاقات المصرح بها داخل إعدادات المصادقة.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      return host
+        ? `النطاق (${host}) غير مضاف في قائمة النطاقات المصرح بها داخل إعدادات Firebase Authentication.`
+        : 'هذا النطاق غير مضاف في قائمة النطاقات المصرح بها داخل إعدادات المصادقة.';
+    }
     case 'auth/network-request-failed':
       return 'تعذر الاتصال بالشبكة أثناء تسجيل الدخول. تحقق من اتصالك بالإنترنت.';
     default:

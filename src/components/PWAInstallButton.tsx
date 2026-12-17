@@ -15,9 +15,9 @@ export const PWAInstallButton: React.FC<{ className?: string }> = ({ className =
       <button
         type="button"
         onClick={() => void install()}
-        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg fantasy-inset border-amber-500/40 text-xs font-semibold text-amber-200 hover:border-amber-400 transition-colors whitespace-nowrap shrink-0 ${className}`}
+        className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl fantasy-btn-obsidian text-xs font-bold whitespace-nowrap shrink-0 ${className}`}
       >
-        <Download className="w-4 h-4 text-amber-400" />
+        <Download className="w-4 h-4 text-amber-300" />
         <span>تثبيت التطبيق</span>
       </button>
     );
@@ -29,9 +29,9 @@ export const PWAInstallButton: React.FC<{ className?: string }> = ({ className =
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg fantasy-inset border-amber-500/40 text-xs font-semibold text-amber-200 hover:border-amber-400 transition-colors whitespace-nowrap shrink-0 ${className}`}
+          className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl fantasy-btn-obsidian text-xs font-bold whitespace-nowrap shrink-0 ${className}`}
         >
-          <Smartphone className="w-4 h-4 text-amber-400" />
+          <Smartphone className="w-4 h-4 text-amber-300" />
           <span>تثبيت على iPhone</span>
         </button>
 
@@ -49,7 +49,7 @@ export const PWAInstallButton: React.FC<{ className?: string }> = ({ className =
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full py-2.5 px-4 fantasy-cta rounded-xl text-xs font-bold"
+                className="w-full py-2.5 px-5 fantasy-cta rounded-xl text-xs font-bold"
               >
                 حسناً
               </button>

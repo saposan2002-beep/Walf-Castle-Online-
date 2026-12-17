@@ -77,16 +77,16 @@ export function RoomSettingsPanel({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 fantasy-inset rounded-lg">
+        <div className="inline-flex items-center gap-1.5 p-1.5 fantasy-inset rounded-xl">
           <button
             type="button"
             disabled={readOnly}
             onClick={() => onChange({ ...settings, distributionMode: 'auto' })}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3.5 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap shrink-0 fantasy-btn-compact ${
               settings.distributionMode === 'auto'
-                ? 'bg-amber-500 text-slate-950'
-                : 'text-slate-300 hover:text-white'
-            } ${readOnly ? 'opacity-70 cursor-not-allowed' : ''}`}
+                ? 'fantasy-cta'
+                : 'fantasy-btn-obsidian opacity-80 hover:opacity-100'
+            } ${readOnly ? 'opacity-65 cursor-not-allowed' : ''}`}
           >
             تلقائي متوازن
           </button>
@@ -94,11 +94,11 @@ export function RoomSettingsPanel({
             type="button"
             disabled={readOnly}
             onClick={() => onChange({ ...settings, distributionMode: 'custom' })}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3.5 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap shrink-0 fantasy-btn-compact ${
               settings.distributionMode === 'custom'
-                ? 'bg-amber-500 text-slate-950'
-                : 'text-slate-300 hover:text-white'
-            } ${readOnly ? 'opacity-70 cursor-not-allowed' : ''}`}
+                ? 'fantasy-cta'
+                : 'fantasy-btn-obsidian opacity-80 hover:opacity-100'
+            } ${readOnly ? 'opacity-65 cursor-not-allowed' : ''}`}
           >
             تخصيص يدوي
           </button>
@@ -281,12 +281,12 @@ export function RoomSettingsPanel({
                 </button>
 
                 {settings.distributionMode === 'custom' ? (
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       disabled={readOnly || customQty <= 0}
                       onClick={() => setCustomRoleCount(roleId, -1)}
-                      className="w-7 h-7 rounded bg-[#0B0D12] border border-white/15 text-xs text-slate-200 hover:border-amber-500 disabled:opacity-35"
+                      className="w-7 h-7 rounded-lg fantasy-btn-obsidian fantasy-btn-compact text-xs font-bold disabled:opacity-35 flex items-center justify-center"
                     >
                       -
                     </button>
@@ -297,7 +297,7 @@ export function RoomSettingsPanel({
                       type="button"
                       disabled={readOnly || customQty >= def.maxPerMatch}
                       onClick={() => setCustomRoleCount(roleId, 1)}
-                      className="w-7 h-7 rounded bg-[#0B0D12] border border-white/15 text-xs text-slate-200 hover:border-amber-500 disabled:opacity-35"
+                      className="w-7 h-7 rounded-lg fantasy-btn-obsidian fantasy-btn-compact text-xs font-bold disabled:opacity-35 flex items-center justify-center"
                     >
                       +
                     </button>

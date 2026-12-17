@@ -31,7 +31,7 @@ export function RolesEncyclopedia({
         </div>
 
         {/* Interactive Faction Filter */}
-        <div className="inline-flex items-center gap-1 p-1 fantasy-inset rounded-lg">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 fantasy-inset rounded-xl">
           {(
             [
               { id: 'all', label: 'الجميع' },
@@ -44,10 +44,8 @@ export function RolesEncyclopedia({
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                filter === tab.id
-                  ? 'fantasy-cta font-bold'
-                  : 'text-slate-300 hover:text-white'
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap shrink-0 fantasy-btn-compact ${
+                filter === tab.id ? 'fantasy-cta' : 'fantasy-btn-obsidian'
               }`}
             >
               {tab.label}

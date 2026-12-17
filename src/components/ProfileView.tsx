@@ -164,7 +164,7 @@ export function ProfileView({
                 await signOutAccount();
                 onSignedOut?.();
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 fantasy-inset rounded-lg text-xs font-semibold text-slate-200 hover:text-rose-300 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2 fantasy-btn-crimson rounded-xl text-xs font-bold whitespace-nowrap"
             >
               <LogOut className="w-4 h-4" />
               <span>تسجيل الخروج</span>
@@ -176,7 +176,7 @@ export function ProfileView({
                 soundFx.playTick();
                 onOpenAuthScreen();
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 fantasy-cta font-bold rounded-lg text-sm transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-6 py-2.5 fantasy-cta font-bold rounded-xl text-sm whitespace-nowrap"
             >
               <LogIn className="w-4 h-4" />
               <span>تسجيل الدخول</span>
@@ -244,10 +244,10 @@ export function ProfileView({
                   key={crest.id}
                   type="button"
                   onClick={() => setAvatarInput(crest.id)}
-                  className={`p-2.5 rounded-lg border flex items-center gap-2 text-xs transition-colors ${
+                  className={`p-2.5 rounded-xl flex items-center gap-2 text-xs font-semibold fantasy-btn-compact ${
                     avatarInput === crest.id
-                      ? 'bg-amber-500/15 border-amber-400 text-amber-200'
-                      : 'fantasy-inset text-slate-300'
+                      ? 'fantasy-cta'
+                      : 'fantasy-btn-obsidian'
                   }`}
                 >
                   <PlayerCrestBadge avatarId={crest.id} size="sm" />
@@ -275,7 +275,7 @@ export function ProfileView({
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-2.5 px-5 fantasy-cta disabled:opacity-50 font-bold rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full py-3 px-6 fantasy-cta disabled:opacity-50 font-bold rounded-xl text-sm inline-flex items-center justify-center gap-2"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}</span>

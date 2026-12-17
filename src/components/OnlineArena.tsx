@@ -522,7 +522,7 @@ export function OnlineArena({
               <button
                 type="button"
                 onClick={() => setShowServerConfig((v) => !v)}
-                className="px-3 py-2 text-xs font-semibold fantasy-inset rounded-lg text-amber-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs font-bold fantasy-btn-obsidian fantasy-btn-compact rounded-xl whitespace-nowrap shrink-0"
               >
                 عنوان الخادم
               </button>
@@ -530,7 +530,7 @@ export function OnlineArena({
             <button
               type="button"
               onClick={onExitHome}
-              className="px-4 py-2 text-xs font-semibold fantasy-inset rounded-lg text-slate-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
+              className="px-5 py-2 text-xs font-bold fantasy-btn-obsidian rounded-xl whitespace-nowrap shrink-0"
             >
               العودة
             </button>
@@ -567,7 +567,7 @@ export function OnlineArena({
               />
               <button
                 type="submit"
-                className="px-4 py-2 fantasy-cta font-bold rounded-lg text-xs whitespace-nowrap shrink-0"
+                className="px-5 py-2 fantasy-cta font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
               >
                 حفظ وإعادة الاتصال
               </button>
@@ -601,7 +601,7 @@ export function OnlineArena({
                   setPendingPasswordRoomCode(null);
                   setJoinPasswordInput('');
                 }}
-                className="text-xs text-slate-400 hover:text-white"
+                className="px-3 py-1.5 fantasy-btn-obsidian fantasy-btn-compact rounded-lg text-xs font-semibold"
               >
                 إلغاء
               </button>
@@ -618,7 +618,7 @@ export function OnlineArena({
               <button
                 type="submit"
                 disabled={!joinPasswordInput.trim()}
-                className="px-5 py-2.5 fantasy-cta disabled:opacity-40 font-bold rounded-lg text-sm whitespace-nowrap shrink-0"
+                className="px-6 py-2.5 fantasy-cta disabled:opacity-40 font-bold rounded-xl text-sm whitespace-nowrap shrink-0"
               >
                 تأكيد والدخول
               </button>
@@ -674,7 +674,7 @@ export function OnlineArena({
             <button
               type="submit"
               disabled={!connected}
-              className="w-full py-3 px-5 fantasy-cta disabled:opacity-40 font-bold rounded-xl text-sm transition-colors"
+              className="w-full py-3 px-6 fantasy-cta disabled:opacity-40 font-bold rounded-xl text-sm"
             >
               إنشاء الغرفة والدخول
             </button>
@@ -708,7 +708,7 @@ export function OnlineArena({
             <button
               type="submit"
               disabled={!connected || !joinCodeInput.trim()}
-              className="w-full py-3 px-5 bg-[#1D2433] hover:bg-[#252F42] disabled:opacity-40 border border-amber-500/25 text-[#F1EDE4] font-bold rounded-xl text-sm transition-colors"
+              className="w-full py-3 px-6 fantasy-btn-obsidian disabled:opacity-40 font-bold rounded-xl text-sm"
             >
               انضمام إلى الغرفة
             </button>
@@ -722,9 +722,9 @@ export function OnlineArena({
             <button
               type="button"
               onClick={fetchRooms}
-              className="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 fantasy-btn-obsidian fantasy-btn-compact rounded-lg text-xs font-semibold whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingRooms ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-amber-400 ${loadingRooms ? 'animate-spin' : ''}`} />
               <span>تحديث القائمة</span>
             </button>
           </div>
@@ -758,7 +758,7 @@ export function OnlineArena({
                       type="button"
                       disabled={!canEnter}
                       onClick={() => void handleJoinRoom(room.roomCode)}
-                      className="px-3.5 py-1.5 fantasy-cta disabled:opacity-40 font-bold rounded-lg text-xs shrink-0 transition-colors whitespace-nowrap"
+                      className="px-4 py-1.5 fantasy-cta fantasy-btn-compact disabled:opacity-40 font-bold rounded-lg text-xs shrink-0 whitespace-nowrap"
                     >
                       {room.isViewerMember && room.status !== 'waiting'
                         ? 'عودة للمباراة'
@@ -811,9 +811,9 @@ export function OnlineArena({
         <button
           type="button"
           onClick={() => void voice.openMicrophone()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0B0D12] border border-white/15 rounded-lg text-xs font-semibold text-slate-200 hover:border-amber-500 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 fantasy-btn-obsidian fantasy-btn-compact rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
         >
-          <MicOff className="w-4 h-4 text-slate-400" />
+          <MicOff className="w-4 h-4 text-amber-300/80" />
           <span>فتح المايك (تسمع الآن)</span>
         </button>
       );
@@ -827,18 +827,18 @@ export function OnlineArena({
         type="button"
         disabled={restricted}
         onClick={() => void voice.toggleMicrophone()}
-        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 ${
+        className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold fantasy-btn-compact whitespace-nowrap shrink-0 disabled:opacity-45 ${
           restricted || voice.userMuted
-            ? 'bg-rose-950/40 border-rose-500/40 text-rose-200'
+            ? 'fantasy-btn-crimson'
             : activeSpeaking
-              ? 'bg-emerald-950/60 border-emerald-400 text-emerald-200'
-              : 'bg-emerald-950/35 border-emerald-500/40 text-emerald-200'
+              ? 'fantasy-btn-emerald ring-1 ring-emerald-400/70'
+              : 'fantasy-btn-emerald'
         }`}
       >
         {restricted || voice.userMuted ? (
-          <MicOff className="w-4 h-4 text-rose-400" />
+          <MicOff className="w-4 h-4 text-rose-300" />
         ) : (
-          <Mic className="w-4 h-4 text-emerald-400" />
+          <Mic className="w-4 h-4 text-emerald-300" />
         )}
         <span>
           {restricted
@@ -918,17 +918,17 @@ export function OnlineArena({
             <button
               type="button"
               onClick={copyCode}
-              className="inline-flex items-center gap-2 px-3.5 py-2 fantasy-inset border-amber-500/35 rounded-lg text-sm font-mono-num text-amber-400 hover:border-amber-400 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 fantasy-btn-obsidian fantasy-btn-compact rounded-xl text-sm font-mono-num text-amber-300 whitespace-nowrap shrink-0"
               title="نسخ رمز الغرفة"
             >
               <span>{gameView.roomCode}</span>
-              {copiedCode ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copiedCode ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4 text-amber-300" />}
             </button>
 
             <button
               type="button"
               onClick={copyInviteLink}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 fantasy-inset rounded-lg text-xs font-semibold text-slate-200 hover:border-amber-500 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 fantasy-btn-obsidian fantasy-btn-compact rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
             >
               {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Link2 className="w-4 h-4 text-amber-400" />}
               <span>{copiedLink ? 'تم النسخ' : 'رابط الدعوة'}</span>
@@ -940,7 +940,7 @@ export function OnlineArena({
               <button
                 type="button"
                 onClick={voice.unlockRemoteAudio}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 fantasy-cta rounded-lg text-xs font-bold whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 fantasy-cta fantasy-btn-compact rounded-xl text-xs font-bold whitespace-nowrap shrink-0"
               >
                 <Volume2 className="w-4 h-4" />
                 <span>تشغيل الصوت</span>
@@ -950,7 +950,7 @@ export function OnlineArena({
             <button
               type="button"
               onClick={handleLeaveRoom}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 fantasy-inset rounded-lg text-xs font-semibold text-slate-300 hover:text-rose-300 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 fantasy-btn-crimson fantasy-btn-compact rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
             >
               <LogOut className="w-4 h-4" />
               <span>خروج</span>
@@ -981,9 +981,9 @@ export function OnlineArena({
                 <button
                   type="button"
                   onClick={() => setShowSettingsDrawer((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 fantasy-btn-obsidian fantasy-btn-compact rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
                 >
-                  <Settings className="w-4 h-4" />
+                  <Settings className="w-4 h-4 text-amber-400" />
                   <span>{showSettingsDrawer ? 'إغلاق الإعدادات' : 'إعدادات المباراة والأدوار'}</span>
                 </button>
               )}
@@ -1040,10 +1040,10 @@ export function OnlineArena({
                           onClick={() => voice.toggleLocalMutePeer(p.id)}
                           title={locallyMuted ? 'إلغاء كتمه لدي' : 'كتمه لدي فقط'}
                           aria-label={locallyMuted ? 'إلغاء كتمه لدي' : 'كتمه لدي فقط'}
-                          className={`p-1.5 rounded-md border transition-colors ${
+                          className={`p-1.5 rounded-lg fantasy-btn-compact ${
                             locallyMuted
-                              ? 'bg-amber-950/50 border-amber-500/50 text-amber-300'
-                              : 'bg-[#141923] border-white/10 text-slate-300 hover:text-amber-400'
+                              ? 'fantasy-cta'
+                              : 'fantasy-btn-obsidian'
                           }`}
                         >
                           {locallyMuted ? (
@@ -1066,10 +1066,10 @@ export function OnlineArena({
                             }
                             title={p.isServerMuted ? 'فك الكتم الإداري للجميع' : 'كتم إداري للجميع'}
                             aria-label={p.isServerMuted ? 'فك الكتم الإداري للجميع' : 'كتم إداري للجميع'}
-                            className={`p-1.5 rounded-md border transition-colors ${
+                            className={`p-1.5 rounded-lg fantasy-btn-compact ${
                               p.isServerMuted
-                                ? 'bg-rose-950/50 border-rose-500/50 text-rose-300'
-                                : 'bg-[#141923] border-white/10 text-slate-300 hover:text-rose-400'
+                                ? 'fantasy-btn-crimson'
+                                : 'fantasy-btn-obsidian'
                             }`}
                           >
                             {p.isServerMuted ? (
@@ -1084,7 +1084,7 @@ export function OnlineArena({
                               sendWs({ type: 'room:transfer_host', targetId: p.id })
                             }
                             title="نقل ملكية الغرفة"
-                            className="p-1.5 rounded-md bg-[#141923] border border-white/10 text-slate-300 hover:text-amber-400 transition-colors"
+                            className="p-1.5 rounded-lg fantasy-btn-obsidian fantasy-btn-compact text-amber-300"
                           >
                             <Crown className="w-3.5 h-3.5" />
                           </button>
@@ -1092,7 +1092,7 @@ export function OnlineArena({
                             type="button"
                             onClick={() => sendWs({ type: 'room:kick', targetId: p.id })}
                             title="إخراج اللاعب من الغرفة"
-                            className="p-1.5 rounded-md bg-[#141923] border border-white/10 text-slate-300 hover:text-rose-400 transition-colors"
+                            className="p-1.5 rounded-lg fantasy-btn-crimson fantasy-btn-compact"
                           >
                             <UserX className="w-3.5 h-3.5" />
                           </button>
@@ -1126,7 +1126,7 @@ export function OnlineArena({
                     type="button"
                     disabled={!allReady}
                     onClick={() => sendWs({ type: 'room:start' })}
-                    className="px-6 py-2.5 fantasy-cta disabled:opacity-40 font-bold rounded-xl text-sm transition-colors whitespace-nowrap shrink-0"
+                    className="px-7 py-2.5 fantasy-cta disabled:opacity-40 font-bold rounded-xl text-sm whitespace-nowrap shrink-0"
                   >
                     تفعيل الأدوار وبدء اللعب
                   </button>
@@ -1139,9 +1139,9 @@ export function OnlineArena({
                   <button
                     type="button"
                     onClick={() => sendWs({ type: 'room:ready', ready: !viewer?.isReady })}
-                    className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-7 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap shrink-0 ${
                       viewer?.isReady
-                        ? 'fantasy-inset text-slate-200'
+                        ? 'fantasy-btn-obsidian'
                         : 'fantasy-cta'
                     }`}
                   >
@@ -1181,7 +1181,7 @@ export function OnlineArena({
               />
               <button
                 type="submit"
-                className="p-2 fantasy-cta rounded-lg"
+                className="p-2.5 fantasy-cta fantasy-btn-compact rounded-xl"
                 aria-label="إرسال"
               >
                 <Send className="w-4 h-4" />
@@ -1232,7 +1232,7 @@ export function OnlineArena({
                       sendWs({ type: 'room:update_privacy', roomPassword: newLobbyPassword });
                       setNewLobbyPassword('');
                     }}
-                    className="px-3.5 py-2.5 fantasy-cta font-bold rounded-lg text-xs whitespace-nowrap shrink-0"
+                    className="px-4 py-2.5 fantasy-cta fantasy-btn-compact font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
                   >
                     {newLobbyPassword.trim() ? 'حفظ' : gameView.hasPassword ? 'إزالة القفل' : 'تطبيق'}
                   </button>
@@ -1306,7 +1306,7 @@ export function OnlineArena({
             <button
               type="button"
               onClick={voice.unlockRemoteAudio}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 fantasy-cta rounded-lg text-xs font-bold whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 fantasy-cta fantasy-btn-compact rounded-xl text-xs font-bold whitespace-nowrap shrink-0"
             >
               <Volume2 className="w-4 h-4" />
               <span>تشغيل الصوت</span>
@@ -1317,7 +1317,7 @@ export function OnlineArena({
             <button
               type="button"
               onClick={() => sendWs({ type: 'room:next_phase' })}
-              className="px-4 py-2 bg-[#1D2433] hover:bg-[#283247] border border-amber-500/25 rounded-lg text-xs font-semibold text-[#F1EDE4] whitespace-nowrap shrink-0"
+              className="px-5 py-2 fantasy-btn-obsidian rounded-xl text-xs font-bold whitespace-nowrap shrink-0"
             >
               تخطي للمرحلة التالية
             </button>
@@ -1347,9 +1347,9 @@ export function OnlineArena({
               <button
                 type="button"
                 onClick={() => setRevealSecretCard((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg fantasy-inset text-xs font-semibold text-slate-200 hover:border-amber-500 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl fantasy-btn-obsidian fantasy-btn-compact text-xs font-semibold whitespace-nowrap shrink-0"
               >
-                {revealSecretCard ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {revealSecretCard ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-amber-400" />}
                 <span>{revealSecretCard ? 'إخفاء البطاقة' : 'كشف الدور والمهمة'}</span>
               </button>
             </div>
@@ -1460,7 +1460,7 @@ export function OnlineArena({
                 <button
                   type="button"
                   onClick={() => sendWs({ type: 'room:next_phase' })}
-                  className="px-4 py-2.5 fantasy-cta font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
+                  className="px-6 py-2.5 fantasy-cta font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
                 >
                   بدء الليلة الأولى الآن
                 </button>
@@ -1502,7 +1502,7 @@ export function OnlineArena({
                         key={p.id}
                         type="button"
                         onClick={() => sendWs({ type: 'game:hunter_shot', targetId: p.id })}
-                        className="p-3 rounded-lg fantasy-inset border-rose-500/35 hover:bg-rose-950/50 text-sm font-semibold text-[#F1EDE4]"
+                        className="p-3 rounded-xl fantasy-btn-crimson fantasy-btn-compact text-sm font-bold"
                       >
                         {p.name}
                       </button>
@@ -1557,15 +1557,15 @@ export function OnlineArena({
                             key={p.id}
                             type="button"
                             onClick={() => sendWs({ type: 'game:vote', targetId: p.id })}
-                            className={`p-3 rounded-lg border text-sm font-semibold flex items-center justify-between transition-colors ${
+                            className={`p-3 rounded-xl text-sm font-semibold flex items-center justify-between fantasy-btn-compact ${
                               selected
-                                ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                                : 'fantasy-inset text-[#F1EDE4] hover:border-amber-500/40'
+                                ? 'fantasy-cta'
+                                : 'fantasy-btn-obsidian'
                             }`}
                           >
                             <span className="truncate">{p.name}</span>
                             {tally > 0 && (
-                              <span className="font-mono-num text-xs text-amber-400">{tally}</span>
+                              <span className="font-mono-num text-xs text-amber-300">{tally}</span>
                             )}
                           </button>
                         );
@@ -1574,10 +1574,10 @@ export function OnlineArena({
                   <button
                     type="button"
                     onClick={() => sendWs({ type: 'game:vote', targetId: 'skip' })}
-                    className={`w-full py-2.5 rounded-lg border text-xs font-semibold transition-colors ${
+                    className={`w-full py-2.5 px-6 rounded-xl text-xs font-bold ${
                       gameView.viewerVote === 'skip'
-                        ? 'bg-slate-700 border-slate-400 text-white'
-                        : 'fantasy-inset text-slate-300'
+                        ? 'fantasy-cta'
+                        : 'fantasy-btn-obsidian'
                     }`}
                   >
                     الامتناع عن التصويت هذه الجولة
@@ -1664,10 +1664,10 @@ export function OnlineArena({
                           onClick={() => voice.toggleLocalMutePeer(p.id)}
                           title={locallyMuted ? 'إلغاء كتمه لدي' : 'كتمه لدي فقط'}
                           aria-label={locallyMuted ? 'إلغاء كتمه لدي' : 'كتمه لدي فقط'}
-                          className={`p-1.5 rounded-md border transition-colors ${
+                          className={`p-1.5 rounded-lg fantasy-btn-compact ${
                             locallyMuted
-                              ? 'bg-amber-950/50 border-amber-500/50 text-amber-300'
-                              : 'bg-[#141923] border-white/10 text-slate-300 hover:text-amber-400'
+                              ? 'fantasy-cta'
+                              : 'fantasy-btn-obsidian'
                           }`}
                         >
                           {locallyMuted ? (
@@ -1689,10 +1689,10 @@ export function OnlineArena({
                             }
                             title={p.isServerMuted ? 'فك الكتم الإداري للجميع' : 'كتم إداري للجميع'}
                             aria-label={p.isServerMuted ? 'فك الكتم الإداري للجميع' : 'كتم إداري للجميع'}
-                            className={`p-1.5 rounded-md border transition-colors ${
+                            className={`p-1.5 rounded-lg fantasy-btn-compact ${
                               p.isServerMuted
-                                ? 'bg-rose-950/50 border-rose-500/50 text-rose-300'
-                                : 'bg-[#141923] border-white/10 text-slate-300 hover:text-rose-400'
+                                ? 'fantasy-btn-crimson'
+                                : 'fantasy-btn-obsidian'
                             }`}
                           >
                             {p.isServerMuted ? (
@@ -1718,14 +1718,14 @@ export function OnlineArena({
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-lg font-display text-[#F1EDE4]">التواصل</h3>
               {isWolfTeam && (
-                <div className="inline-flex items-center gap-1 p-0.5 fantasy-inset rounded-lg">
+                <div className="inline-flex items-center gap-1 p-1 fantasy-inset rounded-xl">
                   <button
                     type="button"
                     onClick={() => setChatChannel('public')}
-                    className={`px-2.5 py-1 text-[11px] rounded-md whitespace-nowrap ${
+                    className={`px-3 py-1 text-[11px] rounded-lg whitespace-nowrap font-bold fantasy-btn-compact ${
                       chatChannel === 'public'
-                        ? 'fantasy-cta font-bold'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'fantasy-cta'
+                        : 'fantasy-btn-obsidian opacity-75 hover:opacity-100'
                     }`}
                   >
                     العام{unreadPublic > 0 ? ` (${unreadPublic})` : ''}
@@ -1733,10 +1733,10 @@ export function OnlineArena({
                   <button
                     type="button"
                     onClick={() => setChatChannel('wolves')}
-                    className={`px-2.5 py-1 text-[11px] rounded-md whitespace-nowrap ${
+                    className={`px-3 py-1 text-[11px] rounded-lg whitespace-nowrap font-bold fantasy-btn-compact ${
                       chatChannel === 'wolves'
-                        ? 'bg-rose-600 text-white font-bold'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'fantasy-btn-crimson'
+                        : 'fantasy-btn-obsidian opacity-75 hover:opacity-100'
                     }`}
                   >
                     الذئاب{unreadWolves > 0 ? ` (${unreadWolves})` : ''}
@@ -1780,7 +1780,7 @@ export function OnlineArena({
               />
               <button
                 type="submit"
-                className="p-2 fantasy-cta rounded-lg"
+                className="p-2.5 fantasy-cta fantasy-btn-compact rounded-xl"
                 aria-label="إرسال"
               >
                 <Send className="w-4 h-4" />

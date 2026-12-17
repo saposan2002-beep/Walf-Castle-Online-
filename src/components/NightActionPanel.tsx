@@ -88,7 +88,7 @@ export function NightActionPanel({
           <button
             type="button"
             onClick={() => onSubmit({ type: 'wolf_reopen' })}
-            className="px-4 py-2 fantasy-inset hover:border-amber-500 text-amber-300 font-bold rounded-lg text-xs transition-colors"
+            className="px-6 py-2.5 fantasy-btn-obsidian font-bold rounded-xl text-xs"
           >
             تغيير اختيار الضحية للتوافق مع الذئاب
           </button>
@@ -97,7 +97,7 @@ export function NightActionPanel({
           <button
             type="button"
             onClick={() => onSubmit({ type: 'witch_reopen' })}
-            className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs transition-colors"
+            className="px-6 py-2.5 fantasy-cta font-bold rounded-xl text-xs"
           >
             ظهرت ضحية الذئاب! مراجعة قرار الساحرة
           </button>
@@ -134,7 +134,7 @@ export function NightActionPanel({
         <button
           type="button"
           onClick={() => onSubmit({ type: 'skip' })}
-          className="w-full py-2.5 px-4 bg-[#1D2433] hover:bg-[#252E42] border border-white/15 rounded-lg text-sm font-semibold text-[#F1EDE4] transition-colors"
+          className="w-full py-2.5 px-6 fantasy-btn-obsidian rounded-xl text-sm font-semibold"
         >
           تأكيد النوم ومتابعة الليل
         </button>
@@ -145,7 +145,7 @@ export function NightActionPanel({
   // Little Girl quick spy action
   if (viewerRole === 'little_girl') {
     return (
-      <div className="p-5 rounded-xl bg-[#141923] border border-amber-500/30 space-y-4">
+      <div className="p-5 rounded-xl fantasy-panel border-amber-500/30 space-y-4">
         <div className="flex items-center gap-3">
           <Eye className="w-6 h-6 text-amber-400 shrink-0" />
           <div>
@@ -159,14 +159,14 @@ export function NightActionPanel({
           <button
             type="button"
             onClick={() => onSubmit({ type: 'little_girl_spy' })}
-            className="flex-1 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-sm font-bold transition-colors"
+            className="flex-1 py-2.5 px-6 fantasy-cta rounded-xl text-sm font-bold"
           >
             تنفيذ التجسس الآن
           </button>
           <button
             type="button"
             onClick={() => onSubmit({ type: 'skip' })}
-            className="py-2.5 px-4 bg-[#0B0D12] hover:bg-[#1B2230] border border-white/15 rounded-lg text-sm font-semibold text-slate-300 transition-colors"
+            className="py-2.5 px-6 fantasy-btn-obsidian rounded-xl text-sm font-semibold"
           >
             تخطي
           </button>
@@ -182,7 +182,7 @@ export function NightActionPanel({
       : null;
 
     return (
-      <div className="p-5 rounded-xl bg-[#141923] border border-amber-500/30 space-y-4">
+      <div className="p-5 rounded-xl fantasy-panel border-amber-500/30 space-y-4">
         <div className="flex items-center gap-3">
           <FlaskConical className="w-6 h-6 text-amber-400 shrink-0" />
           <div>
@@ -196,7 +196,7 @@ export function NightActionPanel({
         </div>
 
         {!witchHealUsed && (
-          <label className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#0B0D12] border border-white/10 cursor-pointer">
+          <label className="flex items-center justify-between gap-3 p-3 rounded-lg fantasy-inset cursor-pointer">
             <span className="text-sm text-emerald-300">
               استخدام ترياق الحياة لإنقاذ ضحية الذئاب (تُستخدم مرة واحدة)
             </span>
@@ -241,14 +241,14 @@ export function NightActionPanel({
                 poisonTargetId: witchPoisonId || null,
               })
             }
-            className="flex-1 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-sm font-bold transition-colors"
+            className="flex-1 py-2.5 px-6 fantasy-cta rounded-xl text-sm font-bold"
           >
             تأكيد قرار الساحرة
           </button>
           <button
             type="button"
             onClick={() => onSubmit({ type: 'skip' })}
-            className="py-2.5 px-4 bg-[#0B0D12] hover:bg-[#1B2230] border border-white/15 rounded-lg text-sm font-semibold text-slate-300 transition-colors"
+            className="py-2.5 px-6 fantasy-btn-obsidian rounded-xl text-sm font-semibold"
           >
             تخطي
           </button>
@@ -261,7 +261,7 @@ export function NightActionPanel({
   if (viewerRole === 'cupid' && round === 1) {
     const canSubmitCupid = selectedId && cupidSecondId && selectedId !== cupidSecondId;
     return (
-      <div className="p-5 rounded-xl bg-[#141923] border border-rose-500/30 space-y-4">
+      <div className="p-5 rounded-xl fantasy-panel border-rose-500/35 space-y-4">
         <div className="flex items-center gap-3">
           <Heart className="w-6 h-6 text-rose-400 shrink-0" />
           <div>
@@ -313,14 +313,14 @@ export function NightActionPanel({
                 targetBId: cupidSecondId,
               })
             }
-            className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white rounded-lg text-sm font-bold transition-colors"
+            className="flex-1 py-2.5 px-6 fantasy-btn-crimson disabled:opacity-40 rounded-xl text-sm font-bold"
           >
             ربط العاشقين
           </button>
           <button
             type="button"
             onClick={() => onSubmit({ type: 'skip' })}
-            className="py-2.5 px-4 bg-[#0B0D12] hover:bg-[#1B2230] border border-white/15 rounded-lg text-sm font-semibold text-slate-300 transition-colors"
+            className="py-2.5 px-6 fantasy-btn-obsidian rounded-xl text-sm font-semibold"
           >
             تخطي
           </button>
@@ -333,7 +333,7 @@ export function NightActionPanel({
   if (viewerRole === 'arsonist') {
     const candidates = alivePlayers.filter((p) => p.id !== viewerId);
     return (
-      <div className="p-5 rounded-xl bg-[#141923] border border-orange-500/35 space-y-4">
+      <div className="p-5 rounded-xl fantasy-panel border-orange-500/35 space-y-4">
         <div className="flex items-center gap-3">
           <Flame className="w-6 h-6 text-orange-400 shrink-0" />
           <div>
@@ -350,10 +350,10 @@ export function NightActionPanel({
               key={p.id}
               type="button"
               onClick={() => setSelectedId(p.id)}
-              className={`p-2.5 rounded-lg border text-sm font-medium transition-colors ${
+              className={`p-2.5 rounded-xl text-sm font-semibold fantasy-btn-compact ${
                 selectedId === p.id
-                  ? 'bg-orange-500/20 border-orange-400 text-orange-200'
-                  : 'bg-[#0B0D12] border-white/10 text-slate-200 hover:border-white/25'
+                  ? 'fantasy-cta'
+                  : 'fantasy-btn-obsidian'
               }`}
             >
               {p.name}
@@ -366,21 +366,21 @@ export function NightActionPanel({
             type="button"
             disabled={!selectedId}
             onClick={() => onSubmit({ type: 'arsonist_douse', targetId: selectedId })}
-            className="flex-1 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 rounded-lg text-sm font-bold transition-colors"
+            className="flex-1 py-2.5 px-6 fantasy-cta disabled:opacity-40 rounded-xl text-sm font-bold"
           >
             دهن بالوقود
           </button>
           <button
             type="button"
             onClick={() => onSubmit({ type: 'arsonist_ignite' })}
-            className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-sm font-bold transition-colors"
+            className="flex-1 py-2.5 px-6 fantasy-btn-crimson rounded-xl text-sm font-bold"
           >
             إشعال الحريق الآن
           </button>
           <button
             type="button"
             onClick={() => onSubmit({ type: 'skip' })}
-            className="py-2.5 px-4 bg-[#0B0D12] hover:bg-[#1B2230] border border-white/15 rounded-lg text-sm font-semibold text-slate-300 transition-colors"
+            className="py-2.5 px-6 fantasy-btn-obsidian rounded-xl text-sm font-semibold"
           >
             تخطي
           </button>
@@ -417,7 +417,7 @@ export function NightActionPanel({
             (p) => p.visibleRole !== 'werewolf' && p.visibleRole !== 'white_wolf',
           ),
           buildPayload: (id) => ({ type: 'wolf_attack', targetId: id }),
-          accentClass: 'bg-rose-600 hover:bg-rose-500 text-white',
+          accentClass: 'fantasy-btn-crimson',
         };
       case 'seer':
         return {
@@ -427,7 +427,7 @@ export function NightActionPanel({
           icon: <Eye className="w-6 h-6 text-amber-400 shrink-0" />,
           candidates: alivePlayers.filter((p) => p.id !== viewerId),
           buildPayload: (id) => ({ type: 'seer_inspect', targetId: id }),
-          accentClass: 'bg-amber-500 hover:bg-amber-400 text-slate-950',
+          accentClass: 'fantasy-cta',
         };
       case 'doctor':
         return {
@@ -437,7 +437,7 @@ export function NightActionPanel({
           icon: <Shield className="w-6 h-6 text-emerald-400 shrink-0" />,
           candidates: alivePlayers.filter((p) => p.id !== lastProtectedTargetId),
           buildPayload: (id) => ({ type: 'doctor_protect', targetId: id }),
-          accentClass: 'bg-emerald-600 hover:bg-emerald-500 text-white',
+          accentClass: 'fantasy-btn-emerald',
         };
       case 'bodyguard':
         return {
@@ -449,7 +449,7 @@ export function NightActionPanel({
             (p) => p.id !== viewerId && p.id !== lastProtectedTargetId,
           ),
           buildPayload: (id) => ({ type: 'bodyguard_guard', targetId: id }),
-          accentClass: 'bg-sky-600 hover:bg-sky-500 text-white',
+          accentClass: 'fantasy-btn-emerald',
         };
       case 'guardian_angel':
         return {
@@ -459,7 +459,7 @@ export function NightActionPanel({
           icon: <Shield className="w-6 h-6 text-amber-300 shrink-0" />,
           candidates: alivePlayers.filter((p) => p.id !== lastProtectedTargetId),
           buildPayload: (id) => ({ type: 'guardian_protect', targetId: id }),
-          accentClass: 'bg-amber-500 hover:bg-amber-400 text-slate-950',
+          accentClass: 'fantasy-cta',
         };
       case 'medium':
         return {
@@ -469,7 +469,7 @@ export function NightActionPanel({
           icon: <Moon className="w-6 h-6 text-indigo-300 shrink-0" />,
           candidates: deadPlayers,
           buildPayload: (id) => ({ type: 'medium_commune', targetId: id }),
-          accentClass: 'bg-indigo-600 hover:bg-indigo-500 text-white',
+          accentClass: 'fantasy-cta',
         };
       case 'serial_killer':
       default:
@@ -480,7 +480,7 @@ export function NightActionPanel({
           icon: <Skull className="w-6 h-6 text-rose-400 shrink-0" />,
           candidates: alivePlayers.filter((p) => p.id !== viewerId),
           buildPayload: (id) => ({ type: 'serial_killer_attack', targetId: id }),
-          accentClass: 'bg-rose-600 hover:bg-rose-500 text-white',
+          accentClass: 'fantasy-btn-crimson',
         };
     }
   };
@@ -533,25 +533,25 @@ export function NightActionPanel({
               key={p.id}
               type="button"
               onClick={() => setSelectedId(p.id)}
-              className={`p-2.5 rounded-lg border text-sm font-medium transition-colors text-right flex flex-col gap-1 ${
+              className={`p-2.5 rounded-xl text-sm font-semibold text-right flex flex-col gap-1 fantasy-btn-compact ${
                 selectedId === p.id
-                  ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                  ? 'fantasy-cta'
                   : isMarkedByTeammate
-                    ? 'bg-rose-950/40 border-rose-500/70 text-rose-100 hover:border-rose-400'
-                    : 'bg-[#0B0D12] border-white/10 text-slate-200 hover:border-white/25'
+                    ? 'fantasy-btn-crimson'
+                    : 'fantasy-btn-obsidian'
               }`}
             >
               <div className="flex items-center justify-between gap-1.5 w-full">
                 <span className="truncate">{p.name}</span>
                 {isMarkedByTeammate && (
                   <Crosshair
-                    className="w-4 h-4 text-rose-400 shrink-0"
+                    className="w-4 h-4 text-rose-300 shrink-0"
                     aria-label="ضحية مختارة من رفيقك الذئب"
                   />
                 )}
               </div>
               {isMarkedByTeammate && (
-                <span className="text-[10px] text-rose-300 truncate">
+                <span className="text-[10px] text-rose-200 truncate">
                   هدف {markedByWolves!.join('، ')}
                 </span>
               )}
@@ -565,7 +565,7 @@ export function NightActionPanel({
           type="button"
           disabled={!selectedId}
           onClick={() => onSubmit(cfg.buildPayload(selectedId))}
-          className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-bold transition-colors disabled:opacity-40 ${cfg.accentClass}`}
+          className={`flex-1 py-2.5 px-6 rounded-xl text-sm font-bold disabled:opacity-40 ${cfg.accentClass}`}
         >
           {cfg.buttonLabel}
         </button>
@@ -575,7 +575,7 @@ export function NightActionPanel({
             type="button"
             disabled={!selectedId}
             onClick={() => onSubmit({ type: 'white_wolf_kill', targetId: selectedId })}
-            className="py-2.5 px-4 bg-[#0B0D12] border border-rose-500/40 text-rose-300 hover:bg-rose-950/40 disabled:opacity-40 rounded-lg text-xs font-semibold transition-colors"
+            className="py-2.5 px-6 fantasy-btn-crimson disabled:opacity-40 rounded-xl text-xs font-bold"
           >
             استهداف خياني بالذئب الأبيض
           </button>
@@ -584,7 +584,7 @@ export function NightActionPanel({
         <button
           type="button"
           onClick={() => onSubmit({ type: 'skip' })}
-          className="py-2.5 px-4 bg-[#0B0D12] hover:bg-[#1B2230] border border-white/15 rounded-lg text-sm font-semibold text-slate-300 transition-colors"
+          className="py-2.5 px-6 fantasy-btn-obsidian rounded-xl text-sm font-semibold"
         >
           تخطي
         </button>

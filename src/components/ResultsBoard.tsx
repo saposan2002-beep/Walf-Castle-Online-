@@ -71,7 +71,7 @@ export function ResultsBoard({
             <button
               type="button"
               onClick={onPlayAgain}
-              className="inline-flex items-center gap-2 px-5 py-2.5 fantasy-cta font-bold rounded-lg text-sm transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-2.5 fantasy-cta font-bold rounded-xl text-sm"
             >
               <RotateCcw className="w-4 h-4" />
               <span>لعب جولة جديدة</span>
@@ -80,7 +80,7 @@ export function ResultsBoard({
           <button
             type="button"
             onClick={onExitHome}
-            className="px-5 py-2.5 fantasy-inset hover:bg-[#1B2230] text-slate-200 font-semibold rounded-lg text-sm transition-colors"
+            className="px-6 py-2.5 fantasy-btn-obsidian font-semibold rounded-xl text-sm"
           >
             العودة للرئيسية
           </button>
