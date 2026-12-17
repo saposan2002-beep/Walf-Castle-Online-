@@ -11,6 +11,7 @@ import {
   signInWithApple,
   signInWithGoogle,
   signInWithGoogleForApkHandoff,
+  startNativeAuthReturnWatch,
   type ApkHandoffResult,
 } from '../lib/firebase';
 import {
@@ -87,7 +88,13 @@ export function ApkAuthBridge({ onCancel }: { onCancel: () => void }) {
     const intentUrl = `intent://auth?${params.toString()}#Intent;scheme=com.wolfcastle.game;package=com.wolfcastle.game;end`;
     setHandoffIntentUrl(intentUrl);
     setHandoffDeepLink(deepLink);
-    window.location.href = intentUrl;
+    if (tokens.serverSynced && tokens.sessionId) {
+      // Trigger a server-side HTTP 302 redirect to com.wolfcastle.game://auth?...
+      // (far less likely to be blocked by Chrome Custom Tabs than raw JS intent://)
+      window.location.replace(`/api/apk-auth/return?session=${encodeURIComponent(tokens.sessionId)}`);
+    } else {
+      window.location.href = intentUrl;
+    }
   }, []);
 
   useEffect(() => {
@@ -308,7 +315,8 @@ export function AuthScreen({
       return;
     }
     soundFx.playTick();
-    launchExternalSystemBrowser(getNativeAuthBridgeUrl(existing));
+    startNativeAuthReturnWatch(existing);
+    void launchExternalSystemBrowser(getNativeAuthBridgeUrl(existing));
   };
 
   const handleSaveServerUrl = async (e: React.FormEvent) => {

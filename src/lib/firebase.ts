@@ -1,5 +1,6 @@
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { registerPlugin } from '@capacitor/core';
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
@@ -56,6 +57,13 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 const appleProvider = new OAuthProvider('apple.com');
 appleProvider.addScope('email');
 appleProvider.addScope('name');
+
+interface NativeAuthReturnPluginInterface {
+  startWatch(options: { serverUrl: string; session: string }): Promise<void>;
+  stopWatch(): Promise<void>;
+}
+
+const NativeAuthReturn = registerPlugin<NativeAuthReturnPluginInterface>('NativeAuthReturn');
 
 const APK_AUTH_SESSION_STORAGE_KEY = 'wolf_castle_apk_auth_session_v2';
 const APK_AUTH_SESSION_TTL_MS = 15 * 60 * 1000;
@@ -214,6 +222,16 @@ export function clearPendingNativeAuthSession(): void {
   } catch {
     // Ignore storage errors
   }
+  if (isNativeAndroidApp()) {
+    void NativeAuthReturn.stopWatch().catch(() => {});
+  }
+}
+
+export function startNativeAuthReturnWatch(session: string): void {
+  if (!isNativeAndroidApp() || !session) return;
+  const serverUrl = getApiBaseUrl();
+  if (!serverUrl) return;
+  void NativeAuthReturn.startWatch({ serverUrl, session }).catch(() => {});
 }
 
 export function getNativeAuthBridgeUrl(sessionOverride?: string): string {
@@ -228,11 +246,19 @@ export function getNativeAuthBridgeUrl(sessionOverride?: string): string {
   return `${bridgeBase}/?${params.toString()}`;
 }
 
-export function launchExternalSystemBrowser(url: string): void {
-  // On Capacitor Android, navigating to an external HTTPS origin triggers
-  // BridgeWebViewClient.shouldOverrideUrlLoading -> Bridge.launchIntent ->
-  // Intent.ACTION_VIEW, launching external Chrome while keeping the WebView on https://localhost.
-  window.location.assign(url);
+export async function launchExternalSystemBrowser(url: string): Promise<void> {
+  // Open inside a Chrome Custom Tab hosted in MainActivity's Android task so
+  // HTTP 302 redirects and NativeAuthReturn (FLAG_ACTIVITY_CLEAR_TOP | SINGLE_TOP)
+  // automatically dismiss the tab and return directly to the app.
+  try {
+    await Browser.open({
+      url,
+      toolbarColor: '#080A0F',
+      presentationStyle: 'fullscreen',
+    });
+  } catch {
+    window.location.assign(url);
+  }
 }
 
 export async function checkNativeAuthServerHealth(): Promise<{
@@ -348,12 +374,9 @@ export async function signInWithGoogle(): Promise<User | null> {
   if (isNativeAndroidApp()) {
     const session = generateApkAuthSessionId();
     savePendingNativeAuthSession(session);
+    startNativeAuthReturnWatch(session);
     const bridgeUrl = getNativeAuthBridgeUrl(session);
-    try {
-      launchExternalSystemBrowser(bridgeUrl);
-    } catch {
-      await Browser.open({ url: bridgeUrl });
-    }
+    await launchExternalSystemBrowser(bridgeUrl);
     return null;
   }
   const result = await signInWithPopup(auth, googleProvider);
@@ -460,14 +483,25 @@ export function subscribeNativeAuthDeepLink(callbacks: {
   let removed = false;
   let urlListenerHandle: { remove: () => Promise<void> } | null = null;
   let stateListenerHandle: { remove: () => Promise<void> } | null = null;
+  let browserFinishedHandle: { remove: () => Promise<void> } | null = null;
 
   const handleIncomingAuthUrl = async (url: string | undefined) => {
     if (!url || !url.startsWith('com.wolfcastle.game://auth')) return;
 
+    void NativeAuthReturn.stopWatch().catch(() => {});
+
     try {
       await Browser.close();
     } catch {
-      // External browser or already closed
+      // Custom tab already closed by CLEAR_TOP or external browser
+    }
+
+    if (auth.currentUser) {
+      clearPendingNativeAuthSession();
+      if (!removed) {
+        callbacks.onSuccess();
+      }
+      return;
     }
 
     try {
@@ -486,19 +520,19 @@ export function subscribeNativeAuthDeepLink(callbacks: {
 
       if (provider === 'google' && (idToken || accessToken)) {
         const ok = await completeNativeGoogleCredential(idToken, accessToken);
-        if (ok && !removed) {
+        if ((ok || auth.currentUser) && !removed) {
           callbacks.onSuccess();
         }
       } else {
         const polled = await checkPendingNativeGoogleSignIn(deepLinkSession || undefined);
-        if (polled === 'signed_in' && !removed) {
+        if ((polled === 'signed_in' || auth.currentUser) && !removed) {
           callbacks.onSuccess();
-        } else if (!removed) {
+        } else if (!removed && !nativeCredentialExchangeInFlight) {
           callbacks.onError('لم تكتمل بيانات المصادقة العائدة من المتصفح.');
         }
       }
     } catch (err) {
-      if (!removed) {
+      if (!removed && !auth.currentUser) {
         callbacks.onError(formatAuthErrorAr(err));
       }
     }
@@ -548,6 +582,16 @@ export function subscribeNativeAuthDeepLink(callbacks: {
     }
   });
 
+  void Browser.addListener('browserFinished', () => {
+    void pollOnceIfPending();
+  }).then((handle) => {
+    if (removed) {
+      void handle.remove();
+    } else {
+      browserFinishedHandle = handle;
+    }
+  });
+
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
       void pollOnceIfPending();
@@ -559,7 +603,7 @@ export function subscribeNativeAuthDeepLink(callbacks: {
     if (getPendingNativeAuthSession()) {
       void pollOnceIfPending();
     }
-  }, 2000);
+  }, 1500);
 
   return () => {
     removed = true;
@@ -570,6 +614,9 @@ export function subscribeNativeAuthDeepLink(callbacks: {
     }
     if (stateListenerHandle) {
       void stateListenerHandle.remove();
+    }
+    if (browserFinishedHandle) {
+      void browserFinishedHandle.remove();
     }
   };
 }

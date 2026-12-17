@@ -55,70 +55,73 @@ export function RolesEncyclopedia({
       </div>
       <div className="fantasy-divider" />
 
-      {/* Three Factions Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <button
-          type="button"
-          onClick={() => setFilter('villagers')}
-          className="text-right rounded-2xl overflow-hidden fantasy-panel hover:border-amber-400/50 transition-colors flex flex-col"
-        >
-          <div className="aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]">
-            <img
-              src="/src/assets/images/faction_villager_1797361351446.jpg"
-              alt="فريق القرويين"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="p-5 space-y-1.5">
-            <h2 className="text-xl font-display text-amber-400">فريق القرويين</h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              يعتمد على التحليل وجمع المعلومات وحماية الأبرياء وكشف الذئاب عبر التصويت.
-            </p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setFilter('wolves')}
-          className="text-right rounded-2xl overflow-hidden fantasy-panel hover:border-rose-400/50 transition-colors flex flex-col"
-        >
-          <div className="aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]">
-            <img
-              src="/src/assets/images/faction_werewolf_1797361350199.jpg"
-              alt="فريق الذئاب"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="p-5 space-y-1.5">
-            <h2 className="text-xl font-display text-rose-400">فريق الذئاب</h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              يتخفى نهاراً ويضلل الاستنتاجات، ثم يتعاون سراً في الليل لاقتناص ضحاياه.
-            </p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setFilter('independent')}
-          className="text-right rounded-2xl overflow-hidden fantasy-panel hover:border-indigo-400/50 transition-colors flex flex-col"
-        >
-          <div className="aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]">
-            <img
-              src="/src/assets/images/faction_independent_1797361352812.jpg"
-              alt="الشخصيات المستقلة"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="p-5 space-y-1.5">
-            <h2 className="text-xl font-display text-indigo-300">الشخصيات المستقلة</h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              تتبع شروط فوز فردية قد تتعارض مع القرويين والذئاب معاً وتقلب موازين القلعة.
-            </p>
-          </div>
-        </button>
+      {/* Faction Overview Cards (filtered by selected category) */}
+      <div
+        className={`grid grid-cols-1 gap-5 ${
+          filter === 'all' ? 'md:grid-cols-3' : 'max-w-2xl'
+        }`}
+      >
+        {(
+          [
+            {
+              id: 'villagers',
+              title: 'فريق القرويين',
+              description:
+                'يعتمد على التحليل وجمع المعلومات وحماية الأبرياء وكشف الذئاب عبر التصويت.',
+              image: '/src/assets/images/faction_villager_1797361351446.jpg',
+              borderHover: 'hover:border-amber-400/50',
+              titleColor: 'text-amber-400',
+            },
+            {
+              id: 'wolves',
+              title: 'فريق الذئاب',
+              description:
+                'يتخفى نهاراً ويضلل الاستنتاجات، ثم يتعاون سراً في الليل لاقتناص ضحاياه.',
+              image: '/src/assets/images/faction_werewolf_1797361350199.jpg',
+              borderHover: 'hover:border-rose-400/50',
+              titleColor: 'text-rose-400',
+            },
+            {
+              id: 'independent',
+              title: 'الشخصيات المستقلة',
+              description:
+                'تتبع شروط فوز فردية قد تتعارض مع القرويين والذئاب معاً وتقلب موازين القلعة.',
+              image: '/src/assets/images/faction_independent_1797361352812.jpg',
+              borderHover: 'hover:border-indigo-400/50',
+              titleColor: 'text-indigo-300',
+            },
+          ] as const
+        )
+          .filter((item) => filter === 'all' || item.id === filter)
+          .map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setFilter(filter === item.id ? 'all' : item.id)}
+              className={`text-right rounded-2xl overflow-hidden fantasy-panel ${item.borderHover} transition-colors flex ${
+                filter === 'all' ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'
+              }`}
+            >
+              <div
+                className={
+                  filter === 'all'
+                    ? 'aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]'
+                    : 'aspect-square max-h-48 sm:w-44 sm:h-44 shrink-0 overflow-hidden bg-[#080A0F]'
+                }
+              >
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div className="p-5 space-y-1.5">
+                <h2 className={`text-xl font-display ${item.titleColor}`}>{item.title}</h2>
+                <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
+              </div>
+            </button>
+          ))}
       </div>
 
       {/* Roles Directory Grid */}

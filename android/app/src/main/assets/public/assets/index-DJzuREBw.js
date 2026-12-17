@@ -13219,9 +13219,9 @@ var CapacitorHttpPluginWeb = class extends WebPlugin {
 };
 registerPlugin("CapacitorHttp", { web: () => new CapacitorHttpPluginWeb() });
 // node_modules/@capacitor/app/dist/esm/index.js
-var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-yQF0kf9g.js").then((m) => new m.AppWeb()), []) });
+var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-B3Xc1LlD.js").then((m) => new m.AppWeb()), []) });
 // node_modules/@capacitor/browser/dist/esm/index.js
-var Browser = registerPlugin("Browser", { web: () => __vitePreload(() => import("./web-pwWMV-IG.js").then((m) => new m.BrowserWeb()), []) });
+var Browser = registerPlugin("Browser", { web: () => __vitePreload(() => import("./web-D2FfoZ96.js").then((m) => new m.BrowserWeb()), []) });
 // node_modules/@firebase/util/dist/postinstall.mjs
 /**
 * @license
@@ -51125,6 +51125,7 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 var appleProvider = new OAuthProvider("apple.com");
 appleProvider.addScope("email");
 appleProvider.addScope("name");
+var NativeAuthReturn = registerPlugin("NativeAuthReturn");
 var APK_AUTH_SESSION_STORAGE_KEY = "wolf_castle_apk_auth_session_v2";
 var APK_AUTH_SESSION_TTL_MS = 9e5;
 var nativeCredentialExchangeInFlight = false;
@@ -51190,6 +51191,16 @@ function clearPendingNativeAuthSession() {
 		localStorage.removeItem(APK_AUTH_SESSION_STORAGE_KEY);
 		sessionStorage.removeItem("wolf_castle_apk_auth_session");
 	} catch {}
+	if (isNativeAndroidApp()) NativeAuthReturn.stopWatch().catch(() => {});
+}
+function startNativeAuthReturnWatch(session) {
+	if (!isNativeAndroidApp() || !session) return;
+	const serverUrl = getApiBaseUrl();
+	if (!serverUrl) return;
+	NativeAuthReturn.startWatch({
+		serverUrl,
+		session
+	}).catch(() => {});
 }
 function getNativeAuthBridgeUrl(sessionOverride) {
 	const session = sessionOverride || getPendingNativeAuthSession();
@@ -51198,8 +51209,16 @@ function getNativeAuthBridgeUrl(sessionOverride) {
 	if (session) params.set("session", session);
 	return `${bridgeBase}/?${params.toString()}`;
 }
-function launchExternalSystemBrowser(url) {
-	window.location.assign(url);
+async function launchExternalSystemBrowser(url) {
+	try {
+		await Browser.open({
+			url,
+			toolbarColor: "#080A0F",
+			presentationStyle: "fullscreen"
+		});
+	} catch {
+		window.location.assign(url);
+	}
 }
 async function checkNativeAuthServerHealth() {
 	const serverOrigin = getApiBaseUrl();
@@ -51284,12 +51303,8 @@ async function signInWithGoogle() {
 	if (isNativeAndroidApp()) {
 		const session = generateApkAuthSessionId();
 		savePendingNativeAuthSession(session);
-		const bridgeUrl = getNativeAuthBridgeUrl(session);
-		try {
-			launchExternalSystemBrowser(bridgeUrl);
-		} catch {
-			await Browser.open({ url: bridgeUrl });
-		}
+		startNativeAuthReturnWatch(session);
+		await launchExternalSystemBrowser(getNativeAuthBridgeUrl(session));
 		return null;
 	}
 	return (await signInWithPopup(auth, googleProvider)).user;
@@ -51351,11 +51366,18 @@ function subscribeNativeAuthDeepLink(callbacks) {
 	let removed = false;
 	let urlListenerHandle = null;
 	let stateListenerHandle = null;
+	let browserFinishedHandle = null;
 	const handleIncomingAuthUrl = async (url) => {
 		if (!url || !url.startsWith("com.wolfcastle.game://auth")) return;
+		NativeAuthReturn.stopWatch().catch(() => {});
 		try {
 			await Browser.close();
 		} catch {}
+		if (auth.currentUser) {
+			clearPendingNativeAuthSession();
+			if (!removed) callbacks.onSuccess();
+			return;
+		}
 		try {
 			const parsed = new URL(url);
 			const errParam = parsed.searchParams.get("error");
@@ -51369,11 +51391,11 @@ function subscribeNativeAuthDeepLink(callbacks) {
 			const idToken = parsed.searchParams.get("idToken") || "";
 			const accessToken = parsed.searchParams.get("accessToken") || "";
 			if (provider === "google" && (idToken || accessToken)) {
-				if (await completeNativeGoogleCredential(idToken, accessToken) && !removed) callbacks.onSuccess();
-			} else if (await checkPendingNativeGoogleSignIn(deepLinkSession || void 0) === "signed_in" && !removed) callbacks.onSuccess();
-			else if (!removed) callbacks.onError("لم تكتمل بيانات المصادقة العائدة من المتصفح.");
+				if ((await completeNativeGoogleCredential(idToken, accessToken) || auth.currentUser) && !removed) callbacks.onSuccess();
+			} else if ((await checkPendingNativeGoogleSignIn(deepLinkSession || void 0) === "signed_in" || auth.currentUser) && !removed) callbacks.onSuccess();
+			else if (!removed && !nativeCredentialExchangeInFlight) callbacks.onError("لم تكتمل بيانات المصادقة العائدة من المتصفح.");
 		} catch (err) {
-			if (!removed) callbacks.onError(formatAuthErrorAr(err));
+			if (!removed && !auth.currentUser) callbacks.onError(formatAuthErrorAr(err));
 		}
 	};
 	const pollOnceIfPending = async () => {
@@ -51399,19 +51421,26 @@ function subscribeNativeAuthDeepLink(callbacks) {
 		if (removed) handle.remove();
 		else stateListenerHandle = handle;
 	});
+	Browser.addListener("browserFinished", () => {
+		pollOnceIfPending();
+	}).then((handle) => {
+		if (removed) handle.remove();
+		else browserFinishedHandle = handle;
+	});
 	const onVisibilityChange = () => {
 		if (document.visibilityState === "visible") pollOnceIfPending();
 	};
 	document.addEventListener("visibilitychange", onVisibilityChange);
 	const pollTimer = window.setInterval(() => {
 		if (getPendingNativeAuthSession()) pollOnceIfPending();
-	}, 2e3);
+	}, 1500);
 	return () => {
 		removed = true;
 		window.clearInterval(pollTimer);
 		document.removeEventListener("visibilitychange", onVisibilityChange);
 		if (urlListenerHandle) urlListenerHandle.remove();
 		if (stateListenerHandle) stateListenerHandle.remove();
+		if (browserFinishedHandle) browserFinishedHandle.remove();
 	};
 }
 function formatAuthErrorAr(error) {
@@ -51808,7 +51837,8 @@ function ApkAuthBridge({ onCancel }) {
 		const intentUrl = `intent://auth?${params.toString()}#Intent;scheme=com.wolfcastle.game;package=com.wolfcastle.game;end`;
 		setHandoffIntentUrl(intentUrl);
 		setHandoffDeepLink(deepLink);
-		window.location.href = intentUrl;
+		if (tokens.serverSynced && tokens.sessionId) window.location.replace(`/api/apk-auth/return?session=${encodeURIComponent(tokens.sessionId)}`);
+		else window.location.href = intentUrl;
 	}, []);
 	(0, import_react.useEffect)(() => {
 		let active = true;
@@ -51976,6 +52006,7 @@ function AuthScreen({ onSuccess, onContinueAsGuest, isModalOverlay = false, exte
 			return;
 		}
 		soundFx.playTick();
+		startNativeAuthReturnWatch(existing);
 		launchExternalSystemBrowser(getNativeAuthBridgeUrl(existing));
 	};
 	const handleSaveServerUrl = async (e) => {
@@ -57944,79 +57975,56 @@ function RolesEncyclopedia({ initialFaction = "all" }) {
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "fantasy-divider" }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "grid grid-cols-1 md:grid-cols-3 gap-5",
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: `grid grid-cols-1 gap-5 ${filter === "all" ? "md:grid-cols-3" : "max-w-2xl"}`,
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => setFilter("villagers"),
-						className: "text-right rounded-2xl overflow-hidden fantasy-panel hover:border-amber-400/50 transition-colors flex flex-col",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-								src: "/src/assets/images/faction_villager_1797361351446.jpg",
-								alt: "فريق القرويين",
-								referrerPolicy: "no-referrer",
-								className: "w-full h-full object-cover"
-							})
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "p-5 space-y-1.5",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "text-xl font-display text-amber-400",
-								children: "فريق القرويين"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-xs text-slate-300 leading-relaxed",
-								children: "يعتمد على التحليل وجمع المعلومات وحماية الأبرياء وكشف الذئاب عبر التصويت."
-							})]
+					{
+						id: "villagers",
+						title: "فريق القرويين",
+						description: "يعتمد على التحليل وجمع المعلومات وحماية الأبرياء وكشف الذئاب عبر التصويت.",
+						image: "/src/assets/images/faction_villager_1797361351446.jpg",
+						borderHover: "hover:border-amber-400/50",
+						titleColor: "text-amber-400"
+					},
+					{
+						id: "wolves",
+						title: "فريق الذئاب",
+						description: "يتخفى نهاراً ويضلل الاستنتاجات، ثم يتعاون سراً في الليل لاقتناص ضحاياه.",
+						image: "/src/assets/images/faction_werewolf_1797361350199.jpg",
+						borderHover: "hover:border-rose-400/50",
+						titleColor: "text-rose-400"
+					},
+					{
+						id: "independent",
+						title: "الشخصيات المستقلة",
+						description: "تتبع شروط فوز فردية قد تتعارض مع القرويين والذئاب معاً وتقلب موازين القلعة.",
+						image: "/src/assets/images/faction_independent_1797361352812.jpg",
+						borderHover: "hover:border-indigo-400/50",
+						titleColor: "text-indigo-300"
+					}
+				].filter((item) => filter === "all" || item.id === filter).map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setFilter(filter === item.id ? "all" : item.id),
+					className: `text-right rounded-2xl overflow-hidden fantasy-panel ${item.borderHover} transition-colors flex ${filter === "all" ? "flex-col" : "flex-col sm:flex-row sm:items-center"}`,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: filter === "all" ? "aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]" : "aspect-square max-h-48 sm:w-44 sm:h-44 shrink-0 overflow-hidden bg-[#080A0F]",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+							src: item.image,
+							alt: item.title,
+							referrerPolicy: "no-referrer",
+							className: "w-full h-full object-cover object-top"
+						})
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "p-5 space-y-1.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: `text-xl font-display ${item.titleColor}`,
+							children: item.title
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs text-slate-300 leading-relaxed",
+							children: item.description
 						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => setFilter("wolves"),
-						className: "text-right rounded-2xl overflow-hidden fantasy-panel hover:border-rose-400/50 transition-colors flex flex-col",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-								src: "/src/assets/images/faction_werewolf_1797361350199.jpg",
-								alt: "فريق الذئاب",
-								referrerPolicy: "no-referrer",
-								className: "w-full h-full object-cover"
-							})
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "p-5 space-y-1.5",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "text-xl font-display text-rose-400",
-								children: "فريق الذئاب"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-xs text-slate-300 leading-relaxed",
-								children: "يتخفى نهاراً ويضلل الاستنتاجات، ثم يتعاون سراً في الليل لاقتناص ضحاياه."
-							})]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => setFilter("independent"),
-						className: "text-right rounded-2xl overflow-hidden fantasy-panel hover:border-indigo-400/50 transition-colors flex flex-col",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "aspect-square max-h-52 w-full overflow-hidden bg-[#080A0F]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-								src: "/src/assets/images/faction_independent_1797361352812.jpg",
-								alt: "الشخصيات المستقلة",
-								referrerPolicy: "no-referrer",
-								className: "w-full h-full object-cover"
-							})
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "p-5 space-y-1.5",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "text-xl font-display text-indigo-300",
-								children: "الشخصيات المستقلة"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-xs text-slate-300 leading-relaxed",
-								children: "تتبع شروط فوز فردية قد تتعارض مع القرويين والذئاب معاً وتقلب موازين القلعة."
-							})]
-						})]
-					})
-				]
+					})]
+				}, item.id))
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4",
@@ -58201,10 +58209,8 @@ function App() {
 		return "home";
 	});
 	const [inOnlineRoom, setInOnlineRoom] = (0, import_react.useState)(false);
-	const leaveOnlineRoomRef = (0, import_react.useRef)(null);
-	const handleRoomStatusChange = (0, import_react.useCallback)((inRoom, leaveFn) => {
+	const handleRoomStatusChange = (0, import_react.useCallback)((inRoom, _leaveFn) => {
 		setInOnlineRoom(inRoom);
-		leaveOnlineRoomRef.current = leaveFn;
 	}, []);
 	const [user, setUser] = (0, import_react.useState)(null);
 	const [profile, setProfile] = (0, import_react.useState)(null);
@@ -58352,47 +58358,8 @@ function App() {
 		}
 	}) });
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ErrorBoundary, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "min-h-[100dvh] flex flex-col bg-[#080A0F] text-[#F3EDE0]",
+		className: "min-h-[100dvh] flex flex-col bg-[#080A0F] text-[#F3EDE0] pt-safe",
 		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", {
-				className: "sticky top-0 z-30 pt-safe bg-[#080A0F]/92 backdrop-blur-md border-b border-amber-500/20",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "max-w-7xl mx-auto px-3.5 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3 sm:gap-8",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => setActiveTab("home"),
-						className: "flex items-center gap-2.5 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 min-h-[40px]",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "w-7 h-7 sm:w-8 sm:h-8 rounded-lg overflow-hidden border border-amber-500/45 bg-[#121722] shrink-0",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-								src: WOLF_TEAM_IMAGE,
-								alt: "قلعة الذئاب",
-								referrerPolicy: "no-referrer",
-								className: "w-full h-full object-cover object-top"
-							})
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "text-base sm:text-xl font-display font-bold fantasy-gold-text",
-							children: ["قلعة الذئاب", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden sm:inline",
-								children: " · Wolf Castle"
-							})]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex items-center shrink-0",
-						children: inOnlineRoom ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => leaveOnlineRoomRef.current?.(),
-							className: "px-5 py-1.5 sm:py-2 fantasy-btn-crimson font-bold rounded-xl text-xs whitespace-nowrap shrink-0",
-							children: "خروج"
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setActiveTab("online"),
-							className: "px-5 py-1.5 sm:py-2 fantasy-cta font-bold rounded-xl text-xs whitespace-nowrap shrink-0",
-							children: "دخول الغرف"
-						})
-					})]
-				})
-			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfflineIndicator, {}),
 			inOnlineRoom && activeTab !== "online" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "bg-[#121722] border-b border-amber-500/30 px-4 sm:px-6 py-2",
@@ -58413,7 +58380,7 @@ function App() {
 				className: "flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] flex flex-col",
 				children: [
 					activeTab === "home" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-						className: "relative flex-1 min-h-[calc(100dvh-6.5rem)] sm:min-h-[calc(100dvh-7rem)] flex flex-col justify-between overflow-hidden",
+						className: "relative flex-1 min-h-[calc(100dvh-3.5rem)] flex flex-col justify-between overflow-hidden",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "absolute inset-0 pointer-events-none",
@@ -58534,7 +58501,6 @@ function App() {
 							onRoomStatusChange: handleRoomStatusChange,
 							onExitHome: () => {
 								setInOnlineRoom(false);
-								leaveOnlineRoomRef.current = null;
 								setActiveTab("home");
 							},
 							onMatchFinished: handleOnlineMatchFinished

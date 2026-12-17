@@ -42,10 +42,8 @@ export default function App() {
     return 'home';
   });
   const [inOnlineRoom, setInOnlineRoom] = useState(false);
-  const leaveOnlineRoomRef = useRef<(() => void) | null>(null);
-  const handleRoomStatusChange = useCallback((inRoom: boolean, leaveFn: () => void) => {
+  const handleRoomStatusChange = useCallback((inRoom: boolean, _leaveFn: () => void) => {
     setInOnlineRoom(inRoom);
-    leaveOnlineRoomRef.current = leaveFn;
   }, []);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfileDoc | null>(null);
@@ -249,53 +247,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-[100dvh] flex flex-col bg-[#080A0F] text-[#F3EDE0]">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 pt-safe bg-[#080A0F]/92 backdrop-blur-md border-b border-amber-500/20">
-          <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3 sm:gap-8">
-            {/* Brand Title */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              className="flex items-center gap-2.5 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 min-h-[40px]"
-            >
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg overflow-hidden border border-amber-500/45 bg-[#121722] shrink-0">
-                <img
-                  src={WOLF_TEAM_IMAGE}
-                  alt="قلعة الذئاب"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-top"
-                />
-              </span>
-              <span className="text-base sm:text-xl font-display font-bold fantasy-gold-text">
-                قلعة الذئاب
-                <span className="hidden sm:inline"> · Wolf Castle</span>
-              </span>
-            </button>
-
-            {/* Primary Action */}
-            <div className="flex items-center shrink-0">
-              {inOnlineRoom ? (
-                <button
-                  type="button"
-                  onClick={() => leaveOnlineRoomRef.current?.()}
-                  className="px-5 py-1.5 sm:py-2 fantasy-btn-crimson font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
-                >
-                  خروج
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('online')}
-                  className="px-5 py-1.5 sm:py-2 fantasy-cta font-bold rounded-xl text-xs whitespace-nowrap shrink-0"
-                >
-                  دخول الغرف
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
-
+      <div className="min-h-[100dvh] flex flex-col bg-[#080A0F] text-[#F3EDE0] pt-safe">
         <OfflineIndicator />
 
         {/* Active Online Room Return Strip when browsing other tabs */}
@@ -320,7 +272,7 @@ export default function App() {
         {/* Main Content */}
         <main className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] flex flex-col">
           {activeTab === 'home' && (
-            <section className="relative flex-1 min-h-[calc(100dvh-6.5rem)] sm:min-h-[calc(100dvh-7rem)] flex flex-col justify-between overflow-hidden">
+            <section className="relative flex-1 min-h-[calc(100dvh-3.5rem)] flex flex-col justify-between overflow-hidden">
               {/* Atmospheric Wolf Team Backdrop */}
               <div className="absolute inset-0 pointer-events-none">
                 <img
@@ -453,7 +405,6 @@ export default function App() {
                 onRoomStatusChange={handleRoomStatusChange}
                 onExitHome={() => {
                   setInOnlineRoom(false);
-                  leaveOnlineRoomRef.current = null;
                   setActiveTab('home');
                 }}
                 onMatchFinished={handleOnlineMatchFinished}

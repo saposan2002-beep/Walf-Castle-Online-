@@ -587,6 +587,30 @@ app.get('/api/apk-auth/poll', (req, res) => {
   });
 });
 
+app.get('/api/apk-auth/poll-status', (req, res) => {
+  pruneExpiredApkAuthHandoffs();
+  const session = typeof req.query.session === 'string' ? req.query.session.trim() : '';
+  res.setHeader('Cache-Control', 'no-store');
+  if (!APK_AUTH_SESSION_RE.test(session)) {
+    res.status(400).json({ ready: false });
+    return;
+  }
+  res.json({ ready: apkAuthHandoffs.has(session) });
+});
+
+app.get('/api/apk-auth/return', (req, res) => {
+  const session = typeof req.query.session === 'string' ? req.query.session.trim() : '';
+  res.setHeader('Cache-Control', 'no-store');
+  if (!APK_AUTH_SESSION_RE.test(session)) {
+    res.redirect(302, 'com.wolfcastle.game://auth?provider=google');
+    return;
+  }
+  res.redirect(
+    302,
+    `com.wolfcastle.game://auth?provider=google&session=${encodeURIComponent(session)}`,
+  );
+});
+
 async function startServer() {
   loadPersistedRooms();
 
